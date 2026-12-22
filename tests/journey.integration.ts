@@ -1,0 +1,295 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { join } from "node:path";
+import { defaultJourneyScenario } from "../packages/ministry/src/testing/journey-scenarios.js";
+import type { Dossier } from "../packages/ministry/src/ui/dossier-contracts.js";
+import type { StampQueue } from "../packages/ministry/src/ui/journey-contracts.js";
+import { measureJourney } from "../scripts/journey/measure.js";
+import { runDefaultJourney } from "../scripts/journey/runner.js";
+import { P4Harness } from "../scripts/p4/harness.js";
+import { workflowTest } from "./workflow-test.js";
+
+workflowTest(
+  "Default journey: two actions, twelve native primitives, worker/browser restart",
+  165000,
+  P4Harness,
+  async (h) => {
+    console.log("Journey evidence:", h.services.logDirectory);
+    await h.withDeadline(Date.now() + defaultJourneyScenario.deadlineMs, () =>
+      runDefaultJourney(h),
+    );
+  },
+);
+
+workflowTest(
+  "Default journey: lost signature signal recovers; withdrawal and private evidence remain guarded",
+  170000,
+  P4Harness,
+  async (h) => {
+    await h.withDeadline(Date.now() + 120000, async () => {
+      const first = await h.visitor(),
+        second = await h.visitor();
+      const id = await first.create("ministry-journey-v1");
+      const withdrawn = await second.create("ministry-journey-v1");
+      await h.waitFor(
+        "both native listeners",
+        async () => {
+          const views = await Promise.all([
+            first.http(`/api/applications/${id}/evidence`),
+            second.http(`/api/applications/${withdrawn}/evidence`),
+          ]);
+          const dossiers = await Promise.all(views.map((r) => r.json()));
+          return dossiers.every((d) => d.journey?.signatureReady) ? true : undefined;
+        },
+        85000,
+      );
+      assert.equal((await second.http(`/api/applications/${id}/evidence`)).status, 404);
+      await h.arm("lose-signature-signal", id);
+      await first.mutate(id, "signature");
+      await second.mutate(withdrawn, "withdrawal");
+      await first.status(id, "completed");
+      await second.status(withdrawn, "withdrawn");
+      assert.equal(await h.count(id, "completed"), 1);
+      assert.equal(await h.count(withdrawn, "completed"), 0);
+      const view = await (await first.http(`/api/applications/${id}/evidence`)).json();
+      assert.ok(view.certificate);
+      assert.equal(
+        view.journey.proofs.find((p: { id: string }) => p.id === "wait").exercised,
+        false,
+      );
+      await h.services.send("ministry/v2.application.resume", h.signal(id));
+      const late = await first.http(`/api/applications/${id}/signature`, {
+        commandId: randomUUID(),
+      });
+      assert.equal(late.status, 409);
+      assert.equal(await h.count(id, "completed"), 1);
+    });
+  },
+);
+
+workflowTest(
+  "Default journey resumes reviewing after completed stamp work",
+  170000,
+  P4Harness,
+  async (h) => {
+    await h.withDeadline(Date.now() + 120000, async () => {
+      const visitor = await h.visitor();
+      const id = await visitor.create("ministry-journey-v1");
+      await h.waitFor(
+        "four persisted stamps",
+        async () =>
+          (await h.ledger().evidence(id)).effects.filter((r) => r.kind === "stamp").length === 4
+            ? true
+            : undefined,
+        70000,
+      );
+      await h.services.cancelPending();
+      await h.services.send("ministry/v2.application.resume", h.signal(id));
+      await visitor.status(id, "awaiting_signature");
+      await visitor.mutate(id, "signature");
+      await visitor.status(id, "completed");
+      assert.equal(await h.count(id, "completed"), 1);
+      assert.equal(
+        (await h.ledger().evidence(id)).effects.filter((r) => r.kind === "stamp").length,
+        4,
+      );
+    });
+  },
+);
+
+workflowTest(
+  "Visual queue: delayed dispatch, reload, skipped polls, reverse order and reduced motion",
+  60000,
+  P4Harness,
+  async (h) => {
+    console.log("Queue fixtures:", h.services.logDirectory);
+    await h.withDeadline(Date.now() + 35000, () => queueFrames(h));
+  },
+);
+
+// Intercept reads only on this page. The native scenario separately asserts real dispatch and effects.
+async function queueFrames(h: P4Harness) {
+  const visitor = await h.visitor();
+  const id = await visitor.create(defaultJourneyScenario.profile);
+  const path = `/api/applications/${id}/evidence`;
+  const view = (await (await visitor.http(path)).json()) as Dossier;
+  await visitor.mutate(id, "withdrawal");
+  assert.ok(view.journey);
+  view.application.status = "reviewing";
+  view.journey.scene = "minister";
+  const queue: StampQueue = {
+    first: "active",
+    routine: "waiting",
+    minister: "absent",
+    other: "absent",
+    lead: null,
+  };
+  view.journey.queue = queue;
+  const browser = await h.browser();
+  const page = await browser.newPage({ viewport: { width: 1360, height: 940 } });
+  page.setDefaultTimeout(5000);
+  const capture = (name: string) =>
+    page.screenshot({
+      path: join(h.services.logDirectory, `queue-${name}.png`),
+      animations: "disabled",
+      fullPage: true,
+    });
+  await page.goto(h.services.appUrl);
+  await page.waitForSelector("#request:enabled");
+  await page.evaluate((id) => localStorage.setItem("ministry.application", id), id);
+  const writes: string[] = [];
+  page.on("request", (r) => {
+    if (r.method() === "POST" && !r.url().endsWith("/api/session")) writes.push(r.url());
+  });
+  await page.route(`**${path}`, (route) => route.fulfill({ json: view }));
+  await page.reload();
+  await page.waitForSelector('#ticket-first[data-state="active"]');
+  assert.equal(await page.locator("#ticket-minister").isVisible(), false);
+  assert.doesNotMatch((await page.locator("#journey-dialogue").textContent()) ?? "", /minister/i);
+  assert.equal(await page.locator("#office-stage").getAttribute("data-active-room"), "queue");
+  const highlighted = page.locator("#office-stage .map-department.file-here");
+  assert.equal(await highlighted.textContent(), "Stamp & permit office");
+  assert.equal(await page.locator("#case-marker").isVisible(), true);
+  assert.equal(await page.locator("#office-stage button").count(), 0);
+  await capture("waiting");
+  await page.focus("#withdraw");
+  const original = await page.locator("#ticket-routine").elementHandle();
+  queue.minister = "waiting";
+  queue.other = "stamped";
+  await page.waitForSelector('#ticket-other[data-state="stamped"]');
+  assert.match((await page.locator("#parallel-note").textContent()) ?? "", /B1 finished/);
+  assert.equal(await page.locator('#records-lane [data-state="stamped"]').count(), 0);
+  await capture("urgent");
+  await page.waitForResponse((r) => r.url().endsWith(path));
+  assert.equal(
+    await original.evaluate((el) => el === document.getElementById("ticket-routine")),
+    true,
+  );
+  assert.equal(await page.evaluate(() => document.activeElement?.id), "withdraw");
+  await page.reload();
+  await page.waitForSelector('#ticket-minister[data-state="waiting"]');
+  assert.equal(
+    await page.evaluate(
+      () =>
+        document
+          .getAnimations()
+          .filter(
+            (a) => a.effect instanceof KeyframeEffect && a.effect.target?.closest(".journey-queue"),
+          ).length,
+    ),
+    0,
+  );
+  const folder = page.locator("#travel-folder");
+  assert.equal(await folder.isVisible(), false, "restoring a file skips the walk");
+  assert.equal(await page.locator("#staff > g").count(), 6);
+  const sender = page.locator("#sender-line");
+  const receiver = page.locator("#receiver-line");
+  assert.equal(await sender.isVisible(), false);
+  queue.lead = "minister";
+  view.journey.scene = "archive";
+  await folder.waitFor();
+  assert.equal(await highlighted.textContent(), "Central registry");
+  assert.equal(await page.locator("#staff .walking").count(), 2);
+  assert.equal(
+    await page.locator("#case-marker").evaluate((el) => getComputedStyle(el).opacity),
+    "0",
+  );
+  await receiver.waitFor();
+  assert.equal(await sender.textContent(), "Minister cut in.");
+  assert.equal(await receiver.textContent(), "He IS the line.");
+  const delivery = await folder.evaluateHandle((el) => el.getAnimations()[0]);
+  await page.waitForResponse((r) => r.url().endsWith(path));
+  assert.equal(await folder.evaluate((el, trip) => el.getAnimations()[0] === trip, delivery), true);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await folder.waitFor({ state: "hidden" });
+  assert.equal(await receiver.isVisible(), false);
+  assert.equal(await sender.textContent(), "");
+  assert.equal(await page.locator("#staff .walking").count(), 0);
+  assert.equal(
+    await page.locator("#case-marker").evaluate((el) => getComputedStyle(el).opacity),
+    "1",
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  // A slow poll jumps straight to the last snapshot. No intermediate client step is required.
+  Object.assign(queue, defaultJourneyScenario.expected.queue);
+  const concurrency = view.journey.proofs.find((p) => p.id === "concurrency");
+  assert.ok(concurrency);
+  concurrency.exercised = true;
+  view.journey.scene = "ink";
+  await page.waitForSelector('[data-lead="minister"]');
+  const x = (job: string) =>
+    page.locator(`#ticket-${job}`).evaluate((el) => el.getBoundingClientRect().left);
+  const ministerFirst = async () => (await x("minister")) < (await x("routine"));
+  assert.equal(await ministerFirst(), true);
+  assert.match((await page.locator("#journey-quote").textContent()) ?? "", /minister passed A2/);
+  assert.equal(await page.locator(".journey-ticket[data-state=stamped]").count(), 4);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  assert.equal(
+    await page
+      .locator("#ticket-minister")
+      .evaluate((el) => getComputedStyle(el).transitionDuration),
+    "0s",
+  );
+  assert.match((await page.locator("#parallel-note").textContent()) ?? "", /B1 finished before A1/);
+  assert.equal(
+    await page.locator("#case-marker").evaluate((el) => getComputedStyle(el).transitionDuration),
+    "0s",
+  );
+  assert.ok(
+    await highlighted.evaluate((el) => {
+      const room = el.getBoundingClientRect();
+      const marker = document.getElementById("case-marker")?.getBoundingClientRect();
+      return (
+        !!marker &&
+        marker.left >= room.left &&
+        marker.right <= room.right &&
+        marker.top >= room.top &&
+        marker.bottom <= room.bottom &&
+        room.bottom <= innerHeight
+      );
+    }),
+  );
+  await capture("mobile");
+  queue.lead = "routine";
+  await page.waitForSelector('[data-lead="routine"]');
+  assert.equal(await ministerFirst(), false);
+  assert.match((await page.locator("#journey-quote").textContent()) ?? "", /A2 went before/);
+  await page.locator(".how-link").click();
+  assert.equal(await page.locator(".primitive-card").count(), 12);
+  assert.ok(
+    await page
+      .locator(".primitive-card code")
+      .evaluateAll((codes) =>
+        codes.every((code) => code.scrollWidth <= code.clientWidth && code.clientWidth > 175),
+      ),
+  );
+  await page.locator('[data-room="intake"]').click();
+  await page.keyboard.press("Escape");
+  assert.equal(await highlighted.textContent(), "Stamp & permit office");
+  view.journey.scene = "archive";
+  await page.waitForSelector('#office-stage[data-active-room="registry"]');
+  assert.equal(await highlighted.textContent(), "Central registry");
+  assert.equal(
+    await page.locator("#file-location").textContent(),
+    "File location: Central registry",
+  );
+  view.application.status = "reflecting";
+  view.application.signatureRecorded = true;
+  view.application.reflectionDueAt = view.capturedAt + 4500;
+  await page.getByText("Mandatory reflection · 5s remaining").waitFor();
+  assert.equal(await highlighted.textContent(), "Approval chamber");
+  view.capturedAt += 5000;
+  await page.getByText("Reflection elapsed · awaiting the final stamp").waitFor();
+  assert.equal(await page.isChecked("#done"), false);
+  view.application.status = "withdrawn";
+  await page.waitForSelector("#journey-theatre", { state: "hidden" });
+  assert.deepEqual(writes, []);
+}
+
+for (const visitors of [1, 5])
+  workflowTest(`Prompt journey: ${visitors} isolated visitor(s)`, 165000, P4Harness, async (h) => {
+    console.log("Timing evidence:", h.services.logDirectory);
+    await h.withDeadline(Date.now() + defaultJourneyScenario.deadlineMs, () =>
+      measureJourney(h, visitors),
+    );
+  });

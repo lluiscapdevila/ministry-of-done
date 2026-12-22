@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The Ministry of Done</title><link rel="stylesheet" href="/assets/desk.css"><script type="module" src="/assets/client.js"></script></head>
+<body>
+<a class="skip-link" href="#application-heading">Skip to application</a>
+<main class="ministry-screen">
+  <header class="app-header"><div class="identity"><span class="crest" aria-hidden="true">M</span><span class="wordmark">MINISTRY OF DONE</span></div><button id="menu-toggle" class="menu-toggle" type="button" aria-label="Open Ministry menu" aria-controls="desk-menu" aria-expanded="false">···</button><nav id="desk-menu" aria-label="Ministry options" hidden><button type="button" id="open-case" data-open="case-dialog">Case file</button><button type="button" id="open-cases" data-open="cases-dialog">Other cases</button><button type="button" id="open-how" data-open="how-dialog">How it works</button></nav></header>
+  <div class="desk-floor">
+  <div id="office-stage" class="world" data-state="idle" role="img" aria-label="Ministry office map">
+    <img class="office-art" src="/assets/ministry.svg" width="960" height="560" alt="">
+    <div id="departments"></div>
+    <svg class="office-crew" viewBox="0 0 960 560" aria-hidden="true" shape-rendering="crispEdges">
+      <defs>
+        <g id="clerk-sprite" fill="#222b39">
+          <path fill="#19263555" d="M-17 -4h34v6h-34z"/>
+          <g class="uniform">
+            <path class="boot" d="M-9 -13h7v9h3v4h-10z"/>
+            <path class="boot" d="M3 -13h7v9h3v4h-10z"/>
+            <g class="jacket">
+              <path d="M-11 -28h22v4h4v11h-4v5h-22v-5h-4v-11h4z"/>
+              <path fill="currentColor" d="M-9 -26h18v15h-18zM-13 -23h4v8h-4z"/>
+              <path fill="#fff5d8" d="M-3 -26h10v4h-3v6h-4v-6h-3z"/>
+              <path fill="#ffcc57" d="M-8 -21h5v3h-5z"/>
+              <path fill="var(--skin)" d="M-14 -15h6v5h-6z"/>
+              <g class="sleeve">
+                <path d="M8 -24h10v12h-10z"/>
+                <path fill="currentColor" d="M9 -22h7v7h-7z"/>
+                <path fill="var(--skin)" d="M12 -16h6v6h-6z"/>
+              </g>
+              <path d="M-12 -42h23v14h-5v3h-14v-5h-4z"/>
+              <path fill="var(--skin)" d="M-6 -38h17v11h-17zM-10 -34h4v5h-4z"/>
+              <path d="M-1 -35h3v4h-3zM8 -35h3v4h-3zM-14 -47h3v-4h21v4h3v6h4v4h-31z"/>
+              <path fill="currentColor" d="M-11 -46h3v-3h16v3h3v5h-22z"/>
+              <path fill="#ffcc57" d="M1 -46h5v5h-5z"/>
+            </g>
+          </g>
+        </g>
+      </defs>
+      <g id="staff"></g>
+      <g id="travel-folder">
+        <path fill="#75ff9d" stroke="#103c2b" stroke-width="4" d="M-19 -14h15l4 5h19v23h-38z"/>
+        <path fill="#fff9dc" d="M-15 -8h30v14h-30z"/>
+        <path fill="#28c776" d="M-18 -3h36v16h-36z"/>
+        <path fill="#9affba" d="M-18 -3h36v4h-36z"/>
+        <path fill="#103c2b" d="M4 3h10v6h-10z"/>
+      </g>
+    </svg>
+    <div id="clerk-talk" aria-hidden="true">
+      <span id="sender-line" class="clerk-line"></span>
+      <span id="receiver-line" class="clerk-line"></span>
+    </div>
+    <div id="case-marker" class="case-marker" hidden><i></i>FILE HERE</div>
+  </div>
+  <span id="file-location" class="visually-hidden" role="status"></span>
+  <div class="paper-position">
+    <section id="application-paper" class="document" data-stage="arrival" aria-labelledby="application-heading">
+      <div class="document-header"><span>Application for completion</span><span>D–01</span></div>
+      <h1 id="application-heading" tabindex="-1"><span id="step-heading">One small task.</span></h1>
+      <p id="guidance" class="lead" role="status">Should only take a moment.</p>
+      <label id="goal" class="goal"><input id="done" type="checkbox" disabled><span>Done</span></label>
+      <ol id="paper-stamps" class="stamps" aria-label="Department approvals" hidden></ol>
+      <div id="signature-block" hidden><div id="signature-line" class="signature-line" aria-hidden="true"></div><span class="signature-caption">YOUR SIGNATURE</span></div>
+      <p id="completion-record" class="record-line" hidden>COMPLETION RECORDED</p>
+      <div id="journey-theatre" class="journey-theatre" aria-hidden="true" hidden></div>
+      <div id="journey-dialogue" class="journey-dialogue" role="status" aria-live="polite" aria-atomic="true"><p id="journey-speaker" class="journey-speaker">Reception</p><p id="journey-quote" class="journey-quote">An entire ministry. At your service.</p><span id="queue-status" class="visually-hidden"></span></div>
+      <p id="deadline" class="fine"></p><p id="selected-scenario" class="fine"></p>
+      <div id="paper-actions" class="document-actions">
+        <form id="application-form"><button type="submit" id="request" class="primary-action" disabled>Mark as done</button></form>
+        <button type="button" id="sign" class="primary-action" hidden disabled>Sign approval</button>
+        <button type="button" id="collect" class="primary-action" data-open="case-dialog" data-focus="certificate-heading" hidden disabled>Collect certificate</button>
+        <button type="button" id="retry" class="primary-action" hidden>Retry last request</button>
+        <button type="button" id="withdraw" class="withdraw" hidden disabled>Withdraw application</button>
+      </div>
+      <p id="notice" role="alert"></p><p id="certificate-notice" role="status"></p>
+      <div class="paper-footer"><span>Original copy</span><span id="paper-footnote">Please do not fold</span></div>
+    </section>
+  </div>
+  </div>
+  <footer class="stage-footer"><span>One checkbox. An entire ministry.</span><button class="how-link" type="button" data-open="how-dialog">How it works</button></footer>
+</main>
+<dialog id="case-dialog" aria-labelledby="case-heading">
+  <header class="dialog-header"><h2 id="case-heading">Case file</h2><button type="button" data-close aria-label="Close case file">Close</button></header>
+  <p class="dialog-notice" role="status"></p>
+  <section class="case-summary"><p id="status" role="status">Opening the desk…</p><p id="application-id" class="fine"></p><ol id="journey"><li>01 <span>Apply</span></li><li>02 <span>Review</span></li><li>03 <span>Sign</span></li><li>04 <span>Reflect</span></li><li>05 <span>Done</span></li></ol><ol id="reports" aria-label="Department assessments"></ol><button id="inquire" type="button" disabled>Ask for an update</button></section>
+  <section id="certificate" class="certificate" hidden aria-labelledby="certificate-heading"><span class="eyebrow">Bureau of Trivial Outcomes</span><h2 id="certificate-heading" tabindex="-1">Certificate of Done</h2><p class="certificate-declaration">Let the record show:<br><strong>the checkbox is ticked.</strong></p><p>Reviewed, approved, reflected upon, and finally completed.</p><dl><dt>Application</dt><dd id="certificate-file"></dd><dt>Completion receipt</dt><dd id="certificate-id"></dd><dt>Completed</dt><dd id="certificate-date"></dd><dt>Departments</dt><dd id="certificate-departments"></dd><dt>Signed</dt><dd id="certificate-signed"></dd></dl><p id="certificate-version" class="fine"></p><p class="fine">Local fixture demonstration · Derived from the saved completion receipt.</p><button id="print-certificate" type="button">Print certificate</button></section>
+  <section id="clerk" hidden aria-labelledby="clerk-heading"><span class="eyebrow">A word from your clerk</span><h2 id="clerk-heading">An explanation, at last.</h2><p id="clerk-text"></p><p id="clerk-evidence" class="fine"></p><label for="clarity">How clear was this explanation?</label><div class="feedback-controls"><select id="clarity"><option value="1">1 · Confusing</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5 · Clear</option></select><button id="feedback" type="button" disabled>Record clarity feedback</button></div></section>
+  <section id="timeline-section" hidden aria-labelledby="timeline-heading"><h2 id="timeline-heading">The paper trail</h2><p id="timeline-summary" class="fine"></p><ol id="timeline"></ol><p id="delivery-status" class="fine"></p></section>
+</dialog>
+<dialog id="cases-dialog" aria-labelledby="cases-heading">
+  <header class="dialog-header"><h2 id="cases-heading">Other cases</h2><button type="button" data-close aria-label="Close other cases">Close</button></header>
+  <p class="dialog-notice" role="status"></p><p>One checkbox. A few different ways to get there.</p><label for="scenario">Choose your bureaucracy</label><select id="scenario" aria-describedby="scenario-help" form="application-form"></select><p id="scenario-help" class="fine">Each scenario follows a fixed policy. Finish or withdraw your current application before starting another.</p><button type="submit" id="start-case" form="application-form" disabled>Start application</button>
+</dialog>
+<dialog id="how-dialog" aria-labelledby="how-heading">
+  <header class="dialog-header"><h2 id="how-heading">How it works</h2><button type="button" data-close aria-label="Close how it works">Close</button></header>
+  <p id="file-outcome" class="fine">One checkbox. Twelve ways to delay it.</p>
+  <div class="mechanism-heading"><h3>Twelve ways to delay one tick</h3><span><strong id="mechanism-count">12</strong> <span id="mechanism-label">primitives in this workflow</span></span></div><div id="primitive-board" class="primitive-board"></div>
+  <section class="office-panel" aria-labelledby="office-title"><div class="office-toolbar"><h3 id="office-title">Explore the departments</h3><button id="follow-file" type="button" aria-pressed="true">Follow my file</button></div><div class="office-map"><img src="/assets/ministry.svg" width="960" height="560" alt="" aria-hidden="true"><fieldset id="office-rooms" aria-label="Explore departments. Use arrow keys to move between rooms."></fieldset></div><p id="game-file-status"></p><div class="game-hud"><p>Department approvals <strong id="game-approvals">0 / 3</strong></p><p>Saved receipts <strong id="game-receipts">0</strong></p><p>Things actually done <strong id="game-outcome">0 / 1</strong></p></div></section>
+  <section id="room-inspector" aria-labelledby="room-title"><span id="room-activity" class="fine">Office ready</span><h3 id="room-title">Intake</h3><p id="room-quote"></p><p id="room-detail"></p><p id="room-observation" class="fine"></p><p id="receipt-detail" class="fine" hidden></p><details class="room-code"><summary>Native implementation and verification</summary><code id="room-apis"></code><p id="room-source" class="fine"></p><pre id="room-command"></pre></details></section>
+  <section id="evidence-section" hidden aria-labelledby="evidence-heading"><details id="evidence-details"><summary id="evidence-heading">Saved observations for this file</summary><p id="evidence-file" class="fine"></p><p>In code describes the workflow. Pending means evidence can still arrive. Exercised requires receipts for this file. Unavailable means the current record cannot verify the claim.</p><p class="fine">The default journey checks native step attempts, memoized returns, queue intervals, batch inputs, cancellation events and acknowledged scores. Missing or truncated evidence never earns a badge. Legacy cases show descriptive facts only. Inngest Cloud validation and live-model evaluation remain deferred.</p><ol id="primitives"></ol></details></section>
+  <p class="fine">Fixture clerks cannot approve, reject or complete an application. Reloading reads your saved file.</p>
+</dialog>
+<template id="queue-template">
+  <div class="journey-queue">
+    <div class="journey-lane" id="records-lane">
+      <div class="stamp-desk"><svg aria-hidden="true" viewBox="0 0 52 41"><use href="/assets/ministry.svg#clerk" x="9" y="1"/></svg><span>Records</span></div>
+      <div class="ticket-rail">
+        <span id="queue-intake">D–01 · Taking a number…</span>
+        <div class="journey-ticket" id="ticket-first"><b>A1</b><small id="caption-first"></small></div>
+        <div class="journey-ticket" id="ticket-routine"><b>A2</b><small id="caption-routine"></small></div>
+        <div class="journey-ticket" id="ticket-minister"><b>MIN</b><small id="caption-minister"></small></div>
+      </div>
+    </div>
+    <div class="journey-lane" id="compliance-lane">
+      <div class="stamp-desk"><svg aria-hidden="true" viewBox="0 0 52 41"><use href="/assets/ministry.svg#clerk" x="9" y="1"/></svg><span>Compliance</span></div>
+      <div class="ticket-rail">
+        <div class="journey-ticket" id="ticket-other"><b>B1</b><small id="caption-other"></small></div>
+        <span id="parallel-note"></span>
+      </div>
+    </div>
+  </div>
+</template>
+</body></html>

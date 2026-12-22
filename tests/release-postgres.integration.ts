@@ -1,0 +1,269 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { chmod } from "node:fs/promises";
+import { request as httpRequest } from "node:http";
+import { join } from "node:path";
+import { after, before, beforeEach, test } from "node:test";
+import { Pool } from "pg";
+import { createCommands } from "../packages/ministry/src/adapters/commands.js";
+import { readDossier } from "../packages/ministry/src/adapters/postgres/dossier.js";
+import {
+  deskMigrations,
+  migrate,
+  verifyMigrations,
+} from "../packages/ministry/src/adapters/postgres/migrate.js";
+import { PostgresMinistryStore } from "../packages/ministry/src/adapters/postgres/store.js";
+import { CommandError } from "../packages/ministry/src/application/contracts.js";
+import { policyV1, requestApplication } from "../packages/ministry/src/domain/model.js";
+import { transition } from "../packages/ministry/src/domain/transitions.js";
+import { createHttpApp } from "../packages/ministry/src/runtime/http-app.js";
+import { Lifecycle, listen } from "../packages/ministry/src/runtime/lifecycle.js";
+import { createServices } from "../packages/ministry/src/runtime/services.js";
+import { createDeskClient } from "../packages/ministry/src/workflows/desk-client.js";
+import { probeDeployment } from "../scripts/cloud-checks.js";
+import { command, LocalServices, root } from "../scripts/local-services.js";
+
+const services = new LocalServices(),
+  schema = services.deskSchema;
+let pool: Pool;
+const sql = (query: string, values: unknown[] = []) =>
+  pool.query(query.replaceAll("@", `"${schema}".`), values);
+const migrations = () => deskMigrations(join(root, "migrations"));
+const api = (accepting = () => true) =>
+  createCommands(
+    new PostgresMinistryStore(pool, schema, { admission: "required", accepting }),
+    "v2",
+  );
+before(async () => {
+  await services.start({ workflows: false, mode: "desk" });
+  pool = new Pool({ connectionString: services.databaseUrl, max: 8 });
+});
+beforeEach(async () => {
+  await sql(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`);
+  await migrate(pool, schema, await migrations());
+});
+after(async () => {
+  await pool?.end();
+  await services.close();
+});
+test("closed intake rejects new applications but preserves original receipt replay and withdrawal", async () => {
+  let accepting = true;
+  const commands = api(() => accepting),
+    owner = await commands.createSession(),
+    request = { kind: "request", commandId: randomUUID(), scenario: "standard" };
+  const saved = await commands.execute(owner, request);
+  accepting = false;
+  assert.equal((await commands.execute(owner, request)).receipt.id, saved.receipt.id);
+  await assert.rejects(
+    commands.execute(owner, { ...request, commandId: randomUUID() }),
+    (error: unknown) => error instanceof CommandError && error.code === "intake_unavailable",
+  );
+  const withdrawn = await commands.execute(owner, {
+    kind: "withdraw",
+    commandId: randomUUID(),
+    applicationId: saved.application.id,
+  });
+  assert.equal(withdrawn.application.status, "withdrawn");
+  assert.equal((await sql("SELECT * FROM @applications")).rowCount, 1);
+});
+test("runtime migration verification detects missing/checksum drift without DDL privileges", async () => {
+  const role = `runtime_${randomUUID().replaceAll("-", "")}`;
+  await pool.query(`CREATE ROLE "${role}"`);
+  let restricted: Pool | undefined;
+  try {
+    await pool.query(
+      `GRANT USAGE ON SCHEMA "${schema}" TO "${role}"; GRANT SELECT,INSERT,UPDATE ON ALL TABLES IN SCHEMA "${schema}" TO "${role}"; GRANT USAGE,SELECT ON ALL SEQUENCES IN SCHEMA "${schema}" TO "${role}"`,
+    );
+    await pool.query(`REVOKE INSERT,UPDATE ON "${schema}".schema_migrations FROM "${role}"`);
+    restricted = new Pool({ connectionString: services.databaseUrl, options: `-c role=${role}` });
+    await verifyMigrations(restricted, schema, await migrations());
+    await assert.rejects(
+      restricted.query(`CREATE TABLE "${schema}".forbidden(id int)`),
+      /permission denied/,
+    );
+    await assert.rejects(
+      restricted.query(`UPDATE "${schema}".schema_migrations SET checksum='forbidden'`),
+      /permission denied/,
+    );
+    const commands = createCommands(new PostgresMinistryStore(restricted, schema), "v2");
+    await commands.execute(await commands.createSession(), {
+      kind: "request",
+      commandId: randomUUID(),
+      scenario: "standard",
+    });
+    await sql(
+      "UPDATE @schema_migrations SET checksum='changed' WHERE version='0005-dossier-indexes'",
+    );
+    await assert.rejects(
+      verifyMigrations(restricted, schema, await migrations()),
+      /missing or changed/,
+    );
+    await sql("DELETE FROM @schema_migrations WHERE version='0001-domain'");
+    await assert.rejects(
+      verifyMigrations(restricted, schema, await migrations()),
+      /missing or changed: 0001-domain/,
+    );
+  } finally {
+    await restricted?.end();
+    await pool.query(`DROP OWNED BY "${role}"; DROP ROLE "${role}"`);
+  }
+});
+async function seedCompleted() {
+  const store = new PostgresMinistryStore(pool, schema),
+    commands = createCommands(store, "v2"),
+    owner = await commands.createSession();
+  const now = await store.transaction((tx) => tx.now());
+  let app = requestApplication(randomUUID(), owner.sessionId, now - 10000, {
+    scenario: "standard",
+    workflowVersion: "v2",
+    policy: policyV1,
+  });
+  app = transition(app, { kind: "begin_review" }, now - 9999).application;
+  for (const department of app.policy.requiredDepartments)
+    app = transition(
+      app,
+      { kind: "record_report", department, approved: true },
+      now - 9998,
+    ).application;
+  app = transition(app, { kind: "finish_review" }, now - 9997).application;
+  app = transition(app, { kind: "sign", sessionId: owner.sessionId }, now - 9996).application;
+  await store.transaction((tx) => tx.insertApplication(app));
+  await commands.perform(
+    { applicationId: app.id, workflowVersion: "v2", effectName: "complete" },
+    { kind: "complete" },
+  );
+  return { app, owner };
+}
+test("real pg_dump/pg_restore preserves completion certificate, active commands and replay identity", async () => {
+  const { app, owner } = await seedCompleted();
+  const request = { kind: "request", commandId: randomUUID(), scenario: "standard" };
+  const pending = await api().execute(owner, request);
+  const before = await readDossier(pool, schema, app.id, owner.sessionId);
+  const dump = join(services.logDirectory, "recovery.dump");
+  const bin = process.env.PG_BINDIR ?? (await command("pg_config", ["--bindir"], { quiet: true }));
+  await command(
+    join(bin, "pg_dump"),
+    [
+      "--format=custom",
+      "--no-owner",
+      "--no-acl",
+      `--schema=${schema}`,
+      `--file=${dump}`,
+      services.databaseUrl,
+    ],
+    { quiet: true },
+  );
+  await chmod(dump, 0o600);
+  // Only this test's random, stopped namespace is replaced. Never a shared or managed schema.
+  await sql(`DROP SCHEMA "${schema}" CASCADE`);
+  await command(
+    join(bin, "pg_restore"),
+    ["--exit-on-error", "--no-owner", "--no-acl", `--dbname=${services.databaseUrl}`, dump],
+    { quiet: true },
+  );
+  await verifyMigrations(pool, schema, await migrations());
+  const restored = await readDossier(pool, schema, app.id, owner.sessionId);
+  assert.deepEqual(restored.certificate, before.certificate);
+  assert.deepEqual(restored.timeline, before.timeline);
+  assert.deepEqual(restored.facts, before.facts);
+  assert.equal((await api().execute(owner, request)).receipt.id, pending.receipt.id);
+  assert.equal((await api().snapshot(owner, pending.application.id)).status, "queued");
+  assert.equal(
+    (
+      await api().execute(owner, {
+        kind: "withdraw",
+        commandId: randomUUID(),
+        applicationId: app.id,
+      })
+    ).application.status,
+    "completed",
+  );
+});
+function wire(url: string, headers: Record<string, string>, body?: string): Promise<Response> {
+  return new Promise((resolve, reject) => {
+    const request = httpRequest(
+      url,
+      { method: body === undefined ? "GET" : "POST", headers },
+      (response) => {
+        const chunks: Buffer[] = [];
+        response.on("data", (chunk) => chunks.push(chunk));
+        response.on("error", reject);
+        response.on("end", () =>
+          resolve(
+            new Response(Buffer.concat(chunks).toString(), {
+              status: response.statusCode ?? 500,
+              headers: Object.fromEntries(
+                Object.entries(response.headers).map(([key, value]) => [
+                  key,
+                  Array.isArray(value) ? value.join(",") : (value ?? ""),
+                ]),
+              ),
+            }),
+          ),
+        );
+      },
+    );
+    request.on("error", reject);
+    request.end(body);
+  });
+}
+test("public HTTP composition has no Serve route, enforces canonical Host/origin and exposes dependency/drain readiness", async () => {
+  const runtime = createServices(pool, {
+    schema,
+    client: createDeskClient({ isDev: true, baseUrl: "http://127.0.0.1:9" }),
+  });
+  let workerReady = false;
+  const lifecycle = new Lifecycle({ end: async () => {} }, runtime.jobs);
+  const app = createHttpApp(runtime, {
+    origin: "https://ministry.example",
+    execution: "cloud",
+    revision: "a".repeat(40),
+    workerReady: () => workerReady,
+    accepting: () => workerReady,
+    draining: () => lifecycle.draining,
+  });
+  const server = await listen(app, 0, "127.0.0.1");
+  lifecycle.server = server;
+  const address = server.address();
+  assert.ok(address && typeof address !== "string");
+  const url = `http://127.0.0.1:${address.port}`;
+  try {
+    assert.equal((await fetch(`${url}/readyz`)).status, 503);
+    assert.equal((await fetch(`${url}/healthz`)).status, 200);
+    assert.equal((await fetch(`${url}/`)).status, 403);
+    const headers = {
+      host: "ministry.example",
+      origin: "https://ministry.example",
+      "content-type": "application/json",
+    };
+    assert.equal((await wire(`${url}/api/inngest`, headers)).status, 404);
+    assert.equal(
+      (await wire(`${url}/api/session`, { ...headers, origin: "https://other.example" }, "{}"))
+        .status,
+      403,
+    );
+    const response = await wire(`${url}/api/session`, headers, "{}");
+    assert.equal(response.status, 201);
+    assert.match(response.headers.get("set-cookie") ?? "", /HttpOnly; Secure; SameSite=Strict/);
+    workerReady = true;
+    for (const job of runtime.jobs) job.healthy = true;
+    assert.equal((await fetch(`${url}/readyz`)).status, 200);
+    // Exercise the real health DTOs over loopback. No external credentials or DNS.
+    const request: typeof fetch = (target, options) =>
+      fetch(new URL(new URL(String(target)).pathname, url), options);
+    const probe = () =>
+      probeDeployment("https://ministry.example", "a".repeat(40), "open", request);
+    await probe();
+    lifecycle.draining = true;
+    await assert.rejects(probe());
+    assert.equal((await fetch(`${url}/readyz`)).status, 503);
+    lifecycle.draining = false;
+    await sql("ALTER TABLE @outbox RENAME TO unavailable_outbox");
+    assert.deepEqual(await (await fetch(`${url}/readyz`)).json(), {
+      error: "dependencies_unavailable",
+    });
+    assert.equal((await fetch(`${url}/healthz`)).status, 200);
+  } finally {
+    await lifecycle.stop();
+  }
+});

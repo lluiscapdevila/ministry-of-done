@@ -1,0 +1,51 @@
+export const clerkScenarios = [
+  {
+    id: "clerk-delivery-exhaustion",
+    version: 1,
+    action: "exhaustion",
+    trialsPerVariant: 0,
+    expectedApplications: 2,
+    deadlineMs: 90000,
+  },
+  {
+    id: "clerk-experiment",
+    version: 1,
+    action: "experiment",
+    expectedApplications: 6,
+    trialsPerVariant: 3,
+    deadlineMs: 90000,
+  },
+  {
+    id: "clerk-failures",
+    version: 1,
+    action: "failures",
+    expectedApplications: 4,
+    trialsPerVariant: 0,
+    deadlineMs: 90000,
+  },
+  {
+    id: "clerk-worker-restart",
+    version: 1,
+    action: "restart",
+    expectedApplications: 1,
+    trialsPerVariant: 0,
+    deadlineMs: 90000,
+  },
+  {
+    id: "clerk-score-retry",
+    version: 1,
+    action: "score-retry",
+    expectedApplications: 1,
+    trialsPerVariant: 0,
+    deadlineMs: 90000,
+  },
+  {
+    id: "clerk-browser-feedback",
+    version: 1,
+    action: "browser",
+    expectedApplications: 1,
+    trialsPerVariant: 0,
+    deadlineMs: 90000,
+  },
+] as const;
+export type ClerkScenario = (typeof clerkScenarios)[number];

@@ -1,0 +1,11 @@
+{
+  "files": [],
+  "references": [
+    {
+      "path": "./packages/ministry"
+    },
+    {
+      "path": "./tsconfig.tools.json"
+    }
+  ]
+}

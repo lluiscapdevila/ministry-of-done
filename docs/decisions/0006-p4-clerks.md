@@ -1,0 +1,19 @@
+# 0006 — Explanations and evaluation without business authority
+
+Status: accepted and implemented locally, 2026-12-01. Local-only; Cloud and live provider calls remain deferred.
+
+A separate `clerk-explanation-v1` function consumes completed application notifications. It does not change application workflow v1/v2 histories or hold up completion. It captures immutable completion facts and assigns one of two versioned prompts. The clerk port can return bounded presentation text only: no approval, signature, tools or state mutation. Provider failures produce visible explanation outcomes without changing the checkbox.
+
+Migration 0004 adds explanations, attempt reservations, original experiment references, objective scores and feedback. The first run owns an explanation's immutable attribution; duplicate event runs observe it. A native experiment wraps generation, and its returned reference is persisted before any immediate or later score delivery. Worker restart reuses the saved facts, variant, attempt budget and output. Exhausted attribution and score delivery are persisted as visible failures; a deadline sweep also exposes cancelled or orphaned work. A bounded deadline exposes interrupted work rather than silently inventing an explanation.
+
+Feedback uses the existing session/application lock and global command-receipt namespace. One clarity rating is effective per explanation. Same-command replay returns its receipt; an equivalent new command references the existing feedback; a conflicting rating is rejected. Feedback, audit receipt and one score-notification intent commit together. Score consumers load the original target from storage; browser input cannot select a variant or run. Missing feedback is reported as missing, never zero.
+
+Default mode is a deterministic fixture with zero model spending. All fixture attempts reserve a shared lifetime call budget before work, outside any long-lived transaction. Nonzero or unknown maximum costs disable calls; uncertain timeout/crash reservations are retained. No live token or monetary budget is implemented because that adapter is disabled. The live boundary stays disabled until a provider and spending ceiling are explicitly configured. Failure fixtures remain private harness inputs and are persisted per explanation.
+
+Objective checks measure output shape and concise presentation; they do not establish prompt quality. The shared experiment scenario repeats both variants, records sample counts and separately verifies application outcomes. Cloud scoring/attribution, provider quality and uncertain external billing remain explicit gates. This applies the distinction between recorded traces and actual outcomes in [Anthropic's evaluation guide](https://www.anthropic.com/research/demystifying-evals-for-ai-agents); local tests establish this implementation's behavior.
+
+Implementation order: contracts and migration; budgeted generation and feedback transactions; native experiment/scoring integration; minimal plain-text browser view; real database/Dev Server/browser tests; independent review; fixed-rubric scores and committed-source verification.
+
+The pinned SDK returns `{ result, variant, experimentRef }`; it does not put the original run ID in the reference. The scorer loads the stored run and reference and calls `client.score.experiment` inside a durable step. The SDK performs two metadata writes, with no external idempotency key. Immutable score names/values make retries convergent; this is not remote exactly-once delivery. Local acknowledgements are not Cloud comparison/display verification.
+
+The pinned CLI can list a scored experiment run as `RUNNING` even though its native trace is `COMPLETED`. The course's Day 12 README documents related deferred-scoring display limitations. The harness asserts the native trace and stores the raw list alongside it. Cleanup suppresses a cancellation failure only after independently observing a terminal trace.

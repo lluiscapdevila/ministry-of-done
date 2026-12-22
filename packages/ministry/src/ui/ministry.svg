@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="560" viewBox="0 0 960 560" shape-rendering="crispEdges">
+  <title>Six pixel-art offices at the Ministry of Done</title>
+  <defs>
+    <pattern id="wood" width="48" height="24" patternUnits="userSpaceOnUse"><path fill="#ead4ae" d="M0 0h48v24H0z"/><path fill="#dec59c" d="M0 22h48v2H0zM23 0h2v22h-2z"/><path fill="#f2dfbe" d="M0 0h48v2H0z"/></pattern>
+    <pattern id="tile" width="48" height="48" patternUnits="userSpaceOnUse"><path fill="#abc9b4" d="M0 0h48v48H0z"/><path fill="#9cbea7" d="M0 0h24v24H0zM24 24h24v24H24z"/><path fill="#7d9e8a" d="M0 46h48v2H0zM46 0h2v48h-2z"/></pattern>
+    <pattern id="rose" width="48" height="24" patternUnits="userSpaceOnUse"><path fill="#d4a0a0" d="M0 0h48v24H0z"/><path fill="#bd8c91" d="M0 22h48v2H0zM23 0h2v22h-2z"/></pattern>
+    <pattern id="blue" width="40" height="40" patternUnits="userSpaceOnUse"><path fill="#9dbfce" d="M0 0h40v40H0z"/><path fill="#8bacbe" d="M0 0h20v20H0zM20 20h20v20H20z"/></pattern>
+    <pattern id="violet" width="40" height="40" patternUnits="userSpaceOnUse"><path fill="#bcb2d1" d="M0 0h40v40H0z"/><path fill="#ada1c5" d="M0 0h20v20H0zM20 20h20v20H20z"/></pattern>
+    <pattern id="hall" width="40" height="40" patternUnits="userSpaceOnUse"><path fill="#d2cfc0" d="M0 0h40v40H0z"/><path fill="#bdbbab" d="M0 0h20v20H0zM20 20h20v20H20z"/></pattern>
+    <g id="desk"><path fill="#754e42" d="M0 12h92v36H0z"/><path fill="#4d3940" d="M4 48h8v8H4zM80 48h8v8h-8z"/><path fill="#c68c64" d="M0 8h92v32H0z"/><path fill="#dfa477" d="M0 8h92v4H0z"/><path fill="#4d3940" d="M14 0h30v20H14zM22 20h14v4H22z"/><path fill="#83bfd0" d="M17 3h24v13H17z"/><path fill="#d3edf0" d="M19 5h8v2h-8z"/><path fill="#fff8e6" d="M56 16h18v18H56z"/><path fill="#a2aab0" d="M59 20h10v2H59zM59 25h10v2H59z"/><path fill="#fff1cd" d="M79 18h8v10h-8z"/></g>
+    <g id="plant"><path fill="#754e42" d="M6 22h20v16H6z"/><path fill="#b57955" d="M3 20h26v6H3z"/><path fill="#5a8b61" d="M12 0h8v26h-8zM0 4h12v12H0zM20 8h12v12H20z"/><path fill="#8cb875" d="M8 4h8v14H8zM20 9h8v5h-8z"/></g>
+    <g id="clerk"><path fill="#444557" d="M3 30h8v5H3zM15 30h8v5h-8z"/><path fill="#506077" d="M5 22h16v9H5z"/><path fill="#fcf0d7" d="M2 14h22v13H2z"/><path fill="#ebbd8f" d="M0 17h4v11H0zM22 17h4v11h-4zM7 3h14v13H7z"/><path fill="#654c40" d="M5 0h18v7H5zM5 6h4v5H5z"/><path fill="#2b2d42" d="M11 8h2v2h-2zM18 8h2v2h-2zM12 18h3v7h-3z"/><path fill="#fffaf0" d="M11 14h6v4h-6z"/></g>
+    <g id="cabinet"><path fill="#49576d" d="M0 0h35v64H0z"/><path fill="#9faeb3" d="M3 3h29v58H3z"/><path fill="#cbd3cc" d="M5 5h25v15H5zM5 24h25v15H5zM5 43h25v15H5z"/><path fill="#596d77" d="M14 10h8v3h-8zM14 29h8v3h-8zM14 48h8v3h-8z"/></g>
+    <g id="books"><path fill="#6c4a44" d="M0 0h100v58H0z"/><path fill="#a57452" d="M3 0h94v5H3zM3 28h94v5H3zM3 53h94v5H3z"/><path fill="#8bb39b" d="M8 6h7v21H8zM60 34h10v18H60z"/><path fill="#d4b87b" d="M18 9h10v18H18zM37 34h7v18h-7zM77 10h9v17h-9z"/><path fill="#bd7c78" d="M32 6h9v21h-9zM8 36h12v16H8zM73 33h12v19H73z"/><path fill="#7b98ab" d="M46 8h13v19H46zM24 33h9v19h-9zM63 6h9v21h-9z"/><path fill="#e6d8b8" d="M88 7h6v20h-6zM48 38h7v14h-7z"/></g>
+    <g id="paper"><path fill="#fff9e6" d="M0 0h18v24H0z"/><path fill="#a6b0bd" d="M4 5h10v2H4zM4 10h10v2H4zM4 15h7v2H4z"/></g>
+    <g id="seat"><path fill="#4e5565" d="M0 0h30v30H0z"/><path fill="#748490" d="M3 3h24v19H3z"/><path fill="#343d50" d="M5 30h5v5H5zM20 30h5v5h-5z"/></g>
+  </defs>
+  <path fill="#1f263b" d="M12 0h936v12h12v536h-12v12H12v-12H0V12h12z"/>
+  <path fill="#546277" d="M16 16h928v528H16z"/>
+  <path fill="url(#hall)" d="M20 242h920v76H20z"/>
+  <path fill="url(#wood)" d="M24 24h280v214H24zM656 322h280v214H656z"/>
+  <path fill="url(#tile)" d="M340 24h280v214H340z"/>
+  <path fill="url(#rose)" d="M656 24h280v214H656z"/>
+  <path fill="url(#blue)" d="M24 322h280v214H24z"/>
+  <path fill="url(#violet)" d="M340 322h280v214H340z"/>
+  <path fill="#fff3d4" opacity=".55" d="M24 24h280v7H24zM340 24h280v7H340zM656 24h280v7H656zM24 322h280v7H24zM340 322h280v7H340zM656 322h280v7H656z"/>
+  <path fill="#343c55" d="M24 230h280v8H24zM340 230h280v8H340zM656 230h280v8H656zM24 322h280v8H24zM340 322h280v8H340zM656 322h280v8H656z"/>
+  <path fill="#cbb691" d="M142 230h44v18h-44zM458 230h44v18h-44zM774 230h44v18h-44zM142 312h44v18h-44zM458 312h44v18h-44zM774 312h44v18h-44z"/>
+  <!-- Intake: a desk, a number dispenser, and a queue for one checkbox. -->
+  <use href="#desk" x="118" y="130"/><use href="#clerk" x="150" y="102"/><use href="#plant" x="38" y="184"/>
+  <use href="#seat" x="48" y="126"/><use href="#seat" x="48" y="164"/>
+  <path fill="#43516b" d="M249 113h22v33h-22zM258 146h5v23h-5zM249 169h22v5h-22z"/><path fill="#f1ba86" d="M252 117h16v13h-16z"/><path fill="#fff8e6" d="M256 130h8v13h-8z"/>
+  <use href="#cabinet" x="242" y="52"/>
+  <!-- The review room has three desks: Records, Compliance and Legal. -->
+  <use href="#desk" x="358" y="100"/><use href="#desk" x="508" y="100"/><use href="#desk" x="432" y="170"/>
+  <use href="#clerk" x="391" y="73"/><use href="#clerk" x="539" y="73"/><use href="#clerk" x="465" y="143"/>
+  <use href="#plant" x="350" y="185"/><use href="#plant" x="583" y="185"/>
+  <!-- The approval chamber is comfortable enough to make reflection inevitable. -->
+  <path fill="#8b5963" d="M697 85h194v126H697z"/><path fill="#bc7d7e" d="M702 90h184v116H702z"/>
+  <use href="#desk" x="751" y="135"/><use href="#clerk" x="784" y="108"/><use href="#plant" x="894" y="181"/>
+  <path fill="#69504c" d="M673 63h30v48h-30z"/><path fill="#f3dfb2" d="M677 67h22v22h-22z"/><path fill="#37465c" d="M686 71h3v10h8v3h-11z"/><path fill="#d5b87f" d="M686 94h5v12h-5z"/>
+  <!-- Corridor: overhead lighting, runner and absurdly important directional marks. -->
+  <path fill="#858c8a" d="M65 269h830v22H65z"/><path fill="#eae6d8" d="M68 272h824v16H68z"/><path fill="#b4b6a8" d="M150 274h28v12h-28zM466 274h28v12h-28zM782 274h28v12h-28z"/>
+  <path fill="#fff8d8" d="M45 251h70v4H45zM845 251h70v4h-70z"/>
+  <!-- Queue office: velvet ropes, chairs, stamps, and the minister's empty chair. -->
+  <use href="#desk" x="115" y="398"/><use href="#clerk" x="148" y="371"/>
+  <use href="#seat" x="48" y="463"/><use href="#seat" x="88" y="463"/><use href="#seat" x="128" y="463"/>
+  <path fill="#64546d" d="M203 464h54v32h-54z"/><path fill="#bb8a77" d="M208 467h44v23h-44z"/>
+  <path fill="#7b6272" d="M50 446h208v4H50z"/><path fill="#f3d9a1" d="M50 434h6v28h-6zM252 434h6v28h-6z"/>
+  <use href="#plant" x="252" y="365"/><use href="#cabinet" x="42" y="361"/>
+  <!-- Registry: batch filing, debounce inbox, and a comically oversized copier. -->
+  <use href="#books" x="357" y="354"/><use href="#books" x="506" y="354"/>
+  <use href="#desk" x="370" y="459"/><use href="#clerk" x="401" y="433"/>
+  <path fill="#55627a" d="M520 443h65v61h-65z"/><path fill="#dde0d3" d="M525 446h55v47h-55z"/><path fill="#9eafb8" d="M530 433h45v17h-45z"/><path fill="#35405a" d="M533 457h39v6h-39z"/><use href="#paper" x="544" y="477"/>
+  <!-- Evaluation lounge: two clerk variants, one very small experiment. -->
+  <use href="#desk" x="682" y="427"/><use href="#desk" x="812" y="427"/>
+  <use href="#clerk" x="713" y="399"/><use href="#clerk" x="843" y="399"/><use href="#plant" x="898" y="490"/>
+  <path fill="#476a65" d="M699 352h190v30H699z"/><path fill="#e5e8cb" d="M704 357h180v20H704z"/><path fill="#608d7b" d="M715 369h23v4h-23zM743 365h23v8h-23zM771 360h23v13h-23z"/><path fill="#c68c64" d="M821 363h23v10h-23zM849 368h23v5h-23z"/>
+  <path fill="#282f46" opacity=".2" d="M24 220h280v10H24zM340 220h280v10H340zM656 220h280v10H656zM24 526h280v10H24zM340 526h280v10H340zM656 526h280v10H656z"/>
+</svg>

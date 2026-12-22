@@ -1,0 +1,48 @@
+export const deskScenarios = [
+  {
+    id: "session-recovery",
+    version: 1,
+    action: "recovery",
+    scenario: "standard",
+    sessions: 1,
+    deadlineMs: 90000,
+    targetMs: 60000,
+  },
+  {
+    id: "adaptive-polling",
+    version: 1,
+    action: "polling",
+    scenario: "standard",
+    sessions: 1,
+    deadlineMs: 90000,
+    targetMs: 60000,
+  },
+  {
+    id: "guided-desk",
+    version: 1,
+    action: "guided",
+    scenario: "standard",
+    sessions: 1,
+    deadlineMs: 90000,
+    targetMs: 60000,
+  },
+  {
+    id: "withdraw-and-reconnect",
+    version: 1,
+    action: "withdraw",
+    scenario: "standard",
+    sessions: 1,
+    deadlineMs: 90000,
+    targetMs: 60000,
+  },
+  {
+    id: "five-visitors",
+    version: 1,
+    action: "concurrent",
+    scenario: "standard",
+    sessions: 5,
+    deadlineMs: 90000,
+    targetMs: 60000,
+  },
+] as const;
+export type DeskScenario = (typeof deskScenarios)[number];

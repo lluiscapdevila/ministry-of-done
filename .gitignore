@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+!deploy/cloud.env.example
+.local/
+coverage/
+.DS_Store
