@@ -1,7 +1,7 @@
 import { type InngestFunction, NonRetriableError } from "inngest";
 import type { CommandApi } from "../adapters/commands.js";
 import type { WorkflowLedger } from "../adapters/postgres/workflow-ledger.js";
-import { isTerminal } from "../domain/model.js";
+import { isTerminal, policyV1 } from "../domain/model.js";
 import type { DeskHooks } from "../testing/desk-hooks.js";
 import { profile } from "../ui/scenarios.js";
 import { correlationV2, jobSchema, parseEvent } from "./contracts.js";
@@ -40,7 +40,7 @@ export function createDepartments(
       });
     },
   );
-  const departments = (["records", "compliance", "legal"] as const).map((department) =>
+  const departments = policyV1.requiredDepartments.map((department) =>
     client.createFunction(
       {
         id: `${department}-department-v2`,

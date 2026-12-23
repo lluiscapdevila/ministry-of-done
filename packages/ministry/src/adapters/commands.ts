@@ -27,7 +27,7 @@ const workerAction = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("begin_review") }),
   z.strictObject({
     kind: z.literal("record_report"),
-    department: z.enum(["records", "compliance", "legal"]),
+    department: z.enum(policyV1.requiredDepartments),
     approved: z.boolean(),
   }),
   z.strictObject({ kind: z.literal("finish_review") }),

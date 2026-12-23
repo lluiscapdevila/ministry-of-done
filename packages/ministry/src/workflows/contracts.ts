@@ -1,5 +1,6 @@
 import { NonRetriableError } from "inngest";
 import { z } from "zod";
+import { policyV1 } from "../domain/model.js";
 
 export const v2SignalSchema = z.strictObject({
   applicationId: z.string().uuid(),
@@ -7,7 +8,7 @@ export const v2SignalSchema = z.strictObject({
   policyVersion: z.literal("v1"),
   receiptId: z.string().uuid(),
 });
-export const departmentSchema = z.enum(["records", "compliance", "legal"]);
+export const departmentSchema = z.enum(policyV1.requiredDepartments);
 export const reportSchema = v2SignalSchema.extend({ department: departmentSchema });
 export const inquirySchema = v2SignalSchema.extend({ sequence: z.number().int().min(1).max(20) });
 export const jobSchema = v2SignalSchema

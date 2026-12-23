@@ -13,6 +13,7 @@ import {
   journeyInquiry,
   journeyPermit,
   journeyStamp,
+  stampKey,
 } from "./journey-events.js";
 
 const departments = policyV1.requiredDepartments;
@@ -80,37 +81,33 @@ export async function queueJourney(f: JourneyFlow) {
   const effects = () => ledger.effectKeys(data.applicationId, "stamp");
   const prior = await step.run("read-stamp-progress", effects);
   const done = new Set(prior);
-  const jobs = [
-    { ...data, job: "first" as const },
-    { ...data, job: "routine" as const },
+  const routine = { ...data, job: "routine" as const };
+  const remaining = [
     { ...data, job: "minister" as const },
     { ...data, department: "compliance" as const, job: "other" as const },
   ];
-  const key = (job: JourneyInput) => `journey-${job.department}-${job.job}`;
-  if (jobs.every((job) => done.has(key(job)))) return;
+  const jobs = [data, routine, ...remaining].map(stampKey);
+  if (jobs.every((key) => done.has(key))) return;
   await show(f, "desk");
-  if (!done.has(key(data))) {
+  if (!done.has(stampKey(data))) {
     await step.sendEvent("occupy-records-desk", journeyStamp.create(data));
     await awaitEvidence(f, "occupied-desk", () =>
-      ledger.stampStarted(data.applicationId, key(data)),
+      ledger.stampStarted(data.applicationId, stampKey(data)),
     );
   }
-  if (!done.has("journey-records-routine"))
-    await step.sendEvent("queue-routine-paper", journeyStamp.create({ ...data, job: "routine" }));
+  if (!done.has(stampKey(routine)))
+    await step.sendEvent("queue-routine-paper", journeyStamp.create(routine));
   await show(f, "minister");
   await step.sendEvent(
     "queue-minister-and-independent-desk",
-    jobs
-      .slice(2)
-      .filter((job) => !done.has(key(job)))
-      .map((job) => journeyStamp.create(job)),
+    remaining.filter((job) => !done.has(stampKey(job))).map((job) => journeyStamp.create(job)),
   );
   await step.run("record-queue-dispatch", () =>
     log.fact(data.applicationId, runId, "queue-dispatched"),
   );
   await awaitEvidence(f, "stamps", async () => {
     const saved = new Set(await effects());
-    return jobs.every((job) => saved.has(key(job)));
+    return jobs.every((key) => saved.has(key));
   });
 }
 export async function registryJourney(f: JourneyFlow) {

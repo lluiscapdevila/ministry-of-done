@@ -14,6 +14,7 @@ import {
   journeyNotice,
   journeyPermit,
   journeyStamp,
+  stampKey,
 } from "./journey-events.js";
 import type { journeyObserver } from "./journey-observer.js";
 import { claimWork, finishWork } from "./work.js";
@@ -40,7 +41,7 @@ export function createJourneyControls(
         const attempt = await claimWork(ledger, {
           applicationId: data.applicationId,
           kind: "stamp",
-          jobKey: `journey-${data.department}-${data.job}`,
+          jobKey: stampKey(data),
           runId,
         });
         if (attempt.state === "cached") return "stamped";
