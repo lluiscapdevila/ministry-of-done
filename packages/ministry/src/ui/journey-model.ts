@@ -1,7 +1,7 @@
 import type { Dossier } from "./dossier-contracts.js";
 import type { StampQueue } from "./journey-contracts.js";
 import { terminalStatus } from "./paper-model.js";
-import type { PrimitiveId } from "./primitives.js";
+import { type PrimitiveId, primitiveCatalog } from "./primitives.js";
 
 export type Beat = { speaker: string; quote: string; visual: string };
 const beats = {
@@ -66,6 +66,22 @@ export function proofState(view: Dossier | undefined, id: PrimitiveId) {
   if (view.journey.truncated) return "Unavailable";
   if (view.journey.proofs.some((p) => p.id === id && p.exercised)) return "Exercised";
   return collectingEvidence(view) ? "Pending" : "Unavailable";
+}
+export function progress(view?: Dossier) {
+  const total = primitiveCatalog.length;
+  if (!view?.journey)
+    return { count: String(total), label: `${total} Inngest primitives`, complete: false };
+  if (view.journey.truncated) return { count: "—", label: "Evidence incomplete", complete: false };
+  const count = primitiveCatalog.filter((p) => proofState(view, p.id) === "Exercised").length;
+  const complete = count === total && view.application.status === "completed";
+  const tally = `${count}/${total} exercised`;
+  const finalizing =
+    view.application.status === "completed" && collectingEvidence(view) && !complete;
+  return {
+    count: `${count} / ${total}`,
+    label: finalizing ? `Finalizing · ${tally}` : tally,
+    complete,
+  };
 }
 export function parallelNote(queue: StampQueue, confirmed: boolean) {
   if (queue.other === "stamped" && queue.first === "active")

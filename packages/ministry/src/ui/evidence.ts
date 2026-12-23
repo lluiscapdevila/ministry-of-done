@@ -108,7 +108,7 @@ export function renderEvidence(view: Dossier | undefined) {
     primitives.map((primitive) => {
       const item = node("li", "", "primitive");
       item.dataset.primitive = primitive.id;
-      item.dataset.exercised = String(primitive.proof?.exercised === true);
+      item.dataset.exercised = String(primitive.state === "Exercised");
       item.append(
         node("h3", primitive.name),
         node(

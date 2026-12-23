@@ -43,6 +43,19 @@ export function deskNavigation() {
   });
   for (const button of document.querySelectorAll<HTMLButtonElement>("[data-open]"))
     button.addEventListener("click", () => open(button.dataset.open ?? "case-dialog", button));
+  const shortcuts = dialogs.map((dialog) => {
+    const back = document.createElement("button");
+    back.className = "return-sign";
+    back.type = "button";
+    back.textContent = "Return to sign";
+    back.hidden = true;
+    back.addEventListener("click", () => {
+      returnTargets.set(dialog, element("sign"));
+      dialog.close();
+    });
+    dialog.querySelector("[data-close]")?.before(back);
+    return back;
+  });
   for (const dialog of dialogs) {
     dialog
       .querySelector<HTMLButtonElement>("[data-close]")
@@ -60,6 +73,9 @@ export function deskNavigation() {
   }
   return {
     closeAll,
+    offerSignature(ready: boolean) {
+      for (const back of shortcuts) back.hidden = !ready;
+    },
     sync(applicationId?: string) {
       if (current !== applicationId) closeAll();
       current = applicationId;

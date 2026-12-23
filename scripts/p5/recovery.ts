@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { Browser, Page } from "playwright";
 import type { Dossier } from "../../packages/ministry/src/ui/dossier-contracts.js";
-import { chooseScenario, openPanel } from "../browser-navigation.js";
+import { openPanel, startScenario } from "../browser-navigation.js";
 import type { P4Harness } from "../p4/harness.js";
 import { privateViewsCleared } from "./paper.js";
 
@@ -46,8 +46,7 @@ async function restored(page: Page) {
 
 async function readRecovery(page: Page) {
   const context = page.context();
-  await chooseScenario(page, "standard");
-  await page.locator("#request").click();
+  await startScenario(page, "standard");
   await enabled(page, "sign");
   const old = await selected(page);
   await openPanel(page, "case");
@@ -75,8 +74,7 @@ async function readRecovery(page: Page) {
   await restored(page);
   await page.unroute("**/api/session");
   assert.equal((await context.request.get(`/api/applications/${old}/evidence`)).status(), 404);
-  await chooseScenario(page, "standard");
-  await page.locator("#request").click();
+  await startScenario(page, "standard");
   await enabled(page, "sign");
   const current = await selected(page);
   assert.notEqual(current, old);
@@ -99,8 +97,7 @@ async function mutationRecovery(page: Page, id: string) {
     (await page.context().request.get(`/api/applications/${id}/evidence`)).status(),
     404,
   );
-  await chooseScenario(page, "standard");
-  await page.locator("#request").click();
+  await startScenario(page, "standard");
   await enabled(page, "sign");
   await page.locator("#sign").click();
   await page.waitForFunction(() => (document.getElementById("done") as HTMLInputElement).checked);
@@ -135,8 +132,7 @@ async function failedRecovery(page: Page) {
     if (route.request().method() === "GET") await route.fulfill({ status: 401, json: {} });
     else await route.continue();
   });
-  await chooseScenario(page, "standard");
-  await page.locator("#request").click();
+  await startScenario(page, "standard");
   await page.waitForFunction(() =>
     document.getElementById("notice")?.textContent?.includes("could not be restored"),
   );
@@ -148,8 +144,7 @@ async function failedRecovery(page: Page) {
 }
 
 async function expiredRetry(page: Page) {
-  await chooseScenario(page, "standard");
-  await page.locator("#request").click();
+  await startScenario(page, "standard");
   await enabled(page, "sign");
   const id = await selected(page);
   // Persist the same retry envelope a tab closed after an uncertain withdrawal would retain.
@@ -248,8 +243,7 @@ export async function polling(browser: Browser, h: P4Harness) {
     });
     await page.goto(h.services.appUrl);
     await enabled(page, "request");
-    await chooseScenario(page, "standard");
-    await page.locator("#request").click();
+    await startScenario(page, "standard");
     await enabled(page, "sign");
     await page.locator("#sign").click();
     await page.waitForFunction(() =>

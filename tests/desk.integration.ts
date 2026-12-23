@@ -13,7 +13,7 @@ import {
   type DeskSnapshot,
   standardDeskScenario,
 } from "../packages/ministry/src/ui/contracts.js";
-import { chooseScenario } from "../scripts/browser-navigation.js";
+import { startScenario } from "../scripts/browser-navigation.js";
 import { armHook, readyHook } from "../scripts/hook-files.js";
 import { LocalServices, waitFor } from "../scripts/local-services.js";
 
@@ -31,7 +31,6 @@ async function visitor() {
   await page.waitForFunction(
     () => !(document.getElementById("request") as HTMLButtonElement).disabled,
   );
-  await chooseScenario(page, "standard");
   return { context, page };
 }
 async function post(context: BrowserContext, path: string, body: unknown) {
@@ -150,7 +149,7 @@ test(
       const cookie = cookies.find((item) => item.name === "__Host-ministry");
       assert.ok(cookie?.secure && cookie.httpOnly && cookie.sameSite === "Strict");
       assert.equal(await page.evaluate(() => document.cookie), "");
-      await page.locator("#request").click();
+      await startScenario(page, "standard");
       const id = await selected(page);
       await page.locator("#sign").waitFor({ state: "visible" });
       await page.waitForFunction(
@@ -192,7 +191,7 @@ test(
     const { context, page } = await visitor();
     try {
       await arm("after-assessment");
-      await page.locator("#request").click();
+      await startScenario(page, "standard");
       const hook = await ready("after-assessment");
       const id = hook.applicationId;
       assert.ok(id);
@@ -347,7 +346,7 @@ test(
         },
         { times: 1 },
       );
-      await page.locator("#request").click();
+      await startScenario(page, "standard");
       await waitFor("response lost after durable acceptance", async () =>
         responseLost ? true : undefined,
       );

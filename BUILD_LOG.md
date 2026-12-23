@@ -350,3 +350,8 @@
 - Added repository-wide code ownership, issue forms, a pull request template and guides for [contributors](CONTRIBUTING.md) and [private security reports](SECURITY.md).
 - Protected `main` with pull requests, resolved conversations, linear history and a required GitHub Actions `local` check. The single maintainer can merge a passing change without a second reviewer. External fork workflows require maintainer approval.
 - Verified the signed commits behind all three v4 Action tags and pinned them. actionlint, lint, import boundaries and issue form checks passed. The parsed workflow matches the previous one apart from the three references. No runtime or deployment changes.
+
+## P18 · Guided application and proof progress
+
+- Scoped alternate policies to explicit submission. Added a visible tracker, evidence count and signature return. See [local evidence](docs/jury-experience.md).
+- Type check, polling tests and the local Chromium visual queue scenario passed. Full regression gate pending.

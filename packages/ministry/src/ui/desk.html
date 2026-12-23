@@ -55,6 +55,7 @@
   <div class="paper-position">
     <section id="application-paper" class="document" data-stage="arrival" aria-labelledby="application-heading">
       <div class="document-header"><span>Application for completion</span><span>D–01</span></div>
+      <ol id="paper-journey" aria-label="Application progress"></ol>
       <h1 id="application-heading" tabindex="-1"><span id="step-heading">One small task.</span></h1>
       <p id="guidance" class="lead" role="status">Should only take a moment.</p>
       <label id="goal" class="goal"><input id="done" type="checkbox" disabled><span>Done</span></label>
@@ -77,13 +78,13 @@
     </section>
   </div>
   </div>
-  <footer class="stage-footer"><span>One checkbox. An entire ministry.</span><button class="how-link" type="button" data-open="how-dialog">How it works</button></footer>
+  <footer class="stage-footer"><span>One checkbox. An entire ministry.</span><button class="how-link" type="button" data-open="how-dialog">How it works <span id="proof-progress"></span></button></footer>
 </main>
 <dialog id="case-dialog" aria-labelledby="case-heading">
   <header class="dialog-header"><h2 id="case-heading">Case file</h2><button type="button" data-close aria-label="Close case file">Close</button></header>
   <p class="dialog-notice" role="status"></p>
-  <section class="case-summary"><p id="status" role="status">Opening the desk…</p><p id="application-id" class="fine"></p><ol id="journey"><li>01 <span>Apply</span></li><li>02 <span>Review</span></li><li>03 <span>Sign</span></li><li>04 <span>Reflect</span></li><li>05 <span>Done</span></li></ol><ol id="reports" aria-label="Department assessments"></ol><button id="inquire" type="button" disabled>Ask for an update</button></section>
-  <section id="certificate" class="certificate" hidden aria-labelledby="certificate-heading"><span class="eyebrow">Bureau of Trivial Outcomes</span><h2 id="certificate-heading" tabindex="-1">Certificate of Done</h2><p class="certificate-declaration">Let the record show:<br><strong>the checkbox is ticked.</strong></p><p>Reviewed, approved, reflected upon, and finally completed.</p><dl><dt>Application</dt><dd id="certificate-file"></dd><dt>Completion receipt</dt><dd id="certificate-id"></dd><dt>Completed</dt><dd id="certificate-date"></dd><dt>Departments</dt><dd id="certificate-departments"></dd><dt>Signed</dt><dd id="certificate-signed"></dd></dl><p id="certificate-version" class="fine"></p><p class="fine">Local fixture demonstration · Derived from the saved completion receipt.</p><button id="print-certificate" type="button">Print certificate</button></section>
+  <section class="case-summary"><p id="status" role="status">Opening the desk…</p><p id="application-id" class="fine"></p><ol id="journey"><li>01 <span>Apply</span></li><li>02 <span>Review</span></li><li>03 <span>Sign</span></li><li>04 <span>Reflect</span></li><li>05 <span>Done</span></li></ol><p class="fine" id="case-deadline"></p><ol id="reports" aria-label="Department assessments"></ol><button id="inquire" type="button" disabled>Ask for an update</button></section>
+  <section id="certificate" class="certificate" hidden aria-labelledby="certificate-heading"><span class="eyebrow">Bureau of Trivial Outcomes</span><h2 id="certificate-heading" tabindex="-1">Certificate of Done</h2><p class="certificate-declaration">Let the record show:<br><strong>the checkbox is ticked.</strong></p><p>Reviewed, approved, reflected upon, and finally completed.</p><dl><dt>Application</dt><dd id="certificate-file"></dd><dt>Completion receipt</dt><dd id="certificate-id"></dd><dt>Completed</dt><dd id="certificate-date"></dd><dt>Departments</dt><dd id="certificate-departments"></dd><dt>Signed</dt><dd id="certificate-signed"></dd></dl><p id="certificate-version" class="fine"></p><p class="fine">Issued from the saved completion receipt. Clerk explanations use deterministic fixtures.</p><button id="print-certificate" type="button">Print certificate</button></section>
   <section id="clerk" hidden aria-labelledby="clerk-heading"><span class="eyebrow">A word from your clerk</span><h2 id="clerk-heading">An explanation, at last.</h2><p id="clerk-text"></p><p id="clerk-evidence" class="fine"></p><label for="clarity">How clear was this explanation?</label><div class="feedback-controls"><select id="clarity"><option value="1">1 · Confusing</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5 · Clear</option></select><button id="feedback" type="button" disabled>Record clarity feedback</button></div></section>
   <section id="timeline-section" hidden aria-labelledby="timeline-heading"><h2 id="timeline-heading">The paper trail</h2><p id="timeline-summary" class="fine"></p><ol id="timeline"></ol><p id="delivery-status" class="fine"></p></section>
 </dialog>

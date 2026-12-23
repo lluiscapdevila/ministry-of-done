@@ -4,6 +4,7 @@ import type { Dossier } from "../packages/ministry/src/ui/dossier-contracts.js";
 import { fileRoom, handoffDialogue, roomActivity } from "../packages/ministry/src/ui/game-model.js";
 import {
   journeyBeat,
+  progress,
   proofState,
   signatureAvailable,
 } from "../packages/ministry/src/ui/journey-model.js";
@@ -232,6 +233,7 @@ test("the scene describes active work while outcomes and badges require evidence
   view.journey.proofs.push({ id: "debounce", exercised: true, summary: "", runs: ["reply"] });
   assert.equal(visual(), "inquiries");
   assert.equal(proofState(view, "debounce"), "Exercised");
+  assert.deepEqual(progress(view), { count: "1 / 12", label: "1/12 exercised", complete: false });
   assert.match(
     roomActivity("registry", view.application, view),
     /1 automatic reply · 0 visitor inquiries · 0 visitor replies/,
@@ -245,6 +247,7 @@ test("the scene describes active work while outcomes and badges require evidence
   view.journey.automaticReplies = null;
   assert.match(roomActivity("registry", view.application, view), /Automatic replies unavailable/);
   assert.equal(proofState(view, "batch"), "Unavailable");
+  assert.deepEqual(progress(view), { count: "—", label: "Evidence incomplete", complete: false });
   view.journey.truncated = false;
   view.application.status = "withdrawn";
   assert.equal(proofState(view, "batch"), "Unavailable");

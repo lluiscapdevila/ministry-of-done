@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
-import { chooseScenario, openPanel } from "../browser-navigation.js";
+import { openPanel, startScenario } from "../browser-navigation.js";
 import type { P4Harness } from "./harness.js";
 export async function browserScenario(h: P4Harness) {
   const browser = await h.browser();
@@ -9,8 +9,7 @@ export async function browserScenario(h: P4Harness) {
     const context = await browser.newContext({ baseURL: h.services.appUrl }),
       page = await context.newPage();
     await page.goto(h.services.appUrl);
-    await chooseScenario(page, "standard");
-    await page.locator("#request").click();
+    await startScenario(page, "standard");
     await page.waitForFunction(
       () => !(document.getElementById("sign") as HTMLButtonElement).disabled,
     );

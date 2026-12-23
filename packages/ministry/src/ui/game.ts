@@ -11,7 +11,7 @@ import {
   rooms,
   stations,
 } from "./game-model.js";
-import { proofState } from "./journey-model.js";
+import { progress, proofState } from "./journey-model.js";
 import { terminalStatus } from "./paper-model.js";
 import { type PrimitiveId, primitiveCatalog, type RoomId } from "./primitives.js";
 
@@ -253,10 +253,10 @@ export function officeGame() {
         ? `${current.status === "completed" ? "One checkbox ticked" : current.status.replaceAll("_", " ")} · ${current.reports.length} department reports · ${evidence?.facts.stamps ?? 0} stamps`
         : "One checkbox. An entire ministry.",
     );
-    text(
-      "mechanism-count",
-      evidence?.journey ? `${evidence.journey.observed} / 12` : String(primitiveCatalog.length),
-    );
+    const tally = progress(evidence);
+    text("proof-progress", tally.label);
+    element("proof-progress").classList.toggle("complete", tally.complete);
+    text("mechanism-count", tally.count);
     text(
       "mechanism-label",
       evidence?.journey ? "exercised in this file" : "primitives in this workflow",

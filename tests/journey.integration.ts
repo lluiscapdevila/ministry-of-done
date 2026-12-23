@@ -273,6 +273,16 @@ async function queueFrames(h: P4Harness) {
     await page.locator("#file-location").textContent(),
     "File location: Central registry",
   );
+  await page.locator(".how-link").click();
+  view.application.status = "awaiting_signature";
+  view.application.signatureDueAt = view.capturedAt + 15500;
+  await page.getByText("Preparing the signature desk…").waitFor({ state: "attached" });
+  assert.equal(await page.locator("#how-dialog .return-sign").isVisible(), false);
+  view.journey.signatureReady = true;
+  await page.locator("#how-dialog .return-sign").click();
+  await page.waitForSelector("#sign:focus");
+  assert.equal(await page.locator("#deadline").textContent(), "Sign within 16s");
+  assert.equal(await page.locator("#paper-journey [aria-current]").textContent(), "Sign");
   view.application.status = "reflecting";
   view.application.signatureRecorded = true;
   view.application.reflectionDueAt = view.capturedAt + 4500;

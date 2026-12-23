@@ -77,6 +77,7 @@ function renderControls() {
   withdrawButton.disabled = unavailable || !status || !!terminal;
   inquiryButton.disabled = unavailable || !status;
   selector.disabled = requestButton.disabled;
+  navigation.offerSignature(!signButton.disabled);
   renderActions();
 }
 function requestUnavailable() {
@@ -92,12 +93,8 @@ function renderActions() {
   withdrawButton.hidden = !snapshot || terminalStatus(snapshot.status) || !!pending;
   element<HTMLButtonElement>("start-case").disabled = requestButton.disabled;
   text("request", snapshot ? "New application" : "Mark as done");
-  text(
-    "selected-scenario",
-    ["standard", "ministry-journey-v1"].includes(selector.value)
-      ? ""
-      : profile(selector.value).label,
-  );
+  const active = deskProfiles.find((id) => id === dossier?.scenario);
+  text("selected-scenario", active && active !== deskProfiles[0] ? profile(active).label : "");
   retryButton.hidden = action !== "retry";
   retryButton.disabled = !ready || busy;
   const focused = document.activeElement;
@@ -205,14 +202,17 @@ async function refresh() {
 element<HTMLFormElement>("application-form").addEventListener("submit", (event) => {
   event.preventDefault();
   if (!requestButton.disabled) {
+    const scenario = event.submitter?.id === "start-case" ? selector.value : deskProfiles[0];
     navigation.closeAll();
     void submit({
       path: "/api/applications",
-      body: { commandId: crypto.randomUUID(), scenario: selector.value },
+      body: { commandId: crypto.randomUUID(), scenario },
     });
   }
 });
-selector.addEventListener("change", render);
+element("cases-dialog").addEventListener("close", () => {
+  selector.value = deskProfiles[0];
+});
 function command(action: string) {
   if (selected)
     void submit({
