@@ -23,6 +23,7 @@ import {
   requestApplication,
 } from "../packages/ministry/src/domain/model.js";
 import { transition } from "../packages/ministry/src/domain/transitions.js";
+import { recordWorkflowFailure } from "../packages/ministry/src/workflows/application.js";
 import { recordJourneyFailure } from "../packages/ministry/src/workflows/journey.js";
 import { assessConsultation } from "../packages/ministry/src/workflows/journey-review.js";
 import { LocalServices, root, waitFor } from "../scripts/local-services.js";
@@ -419,6 +420,50 @@ test("journey consultant requests two short native retries within Legal's invoke
     await assert.rejects(assess, { name: "RetryAfterError", retryAfter: "3" });
   assert.equal(await assess(), "approved");
 });
+async function resume(recovery: Recovery, id: string) {
+  await sql("UPDATE @outbox SET status='sent',sent_at=clock_timestamp()");
+  await sql(
+    "INSERT INTO @workflow_progress(application_id,last_seen_at) VALUES($1,clock_timestamp()-interval '40 seconds')",
+    [id],
+  );
+  await recovery.tick();
+  const resumed = (
+    await sql(
+      "SELECT receipt_id FROM @outbox WHERE application_id=$1 AND topic LIKE 'ministry/%application.resume'",
+      [id],
+    )
+  ).rows[0].receipt_id as string;
+  return resumed;
+}
+for (const workflowVersion of ["v1", "v2"] as const) {
+  test(`${workflowVersion} recovery fences old failure callbacks and preserves receipt replay`, async () => {
+    const {
+      application: { id },
+      receipt,
+    } = await request(workflowVersion);
+    const commands = api(workflowVersion);
+    const resumed = await resume(new Recovery(pool, schema, commands), id);
+    const signal = {
+      applicationId: id,
+      receiptId: receipt.id,
+      workflowVersion,
+      policyVersion: "v1" as const,
+    };
+    const stale = await recordWorkflowFailure(commands, signal, "old");
+    assert.equal(stale.receipt.outcome, "invalid_state");
+    assert.equal(stale.application.status, "queued");
+    assert.deepEqual(await recordWorkflowFailure(commands, signal, "old"), stale);
+    const current = { ...signal, receiptId: resumed };
+    await assert.rejects(recordWorkflowFailure(commands, current, "old"), /command_conflict/);
+    const failed = await recordWorkflowFailure(commands, current, "new");
+    assert.equal(failed.application.status, "failed");
+    const legacy = await commands.perform(
+      { applicationId: id, workflowVersion, effectName: "workflow-failed-legacy" },
+      { kind: "fail", reason: "workflow_failed" },
+    );
+    assert.deepEqual(await recordWorkflowFailure(commands, current, "legacy"), legacy);
+  });
+}
 test("journey failure from the original run cannot terminate a recovered signed case", async () => {
   const { application, receipt, owner } = await request("v2", "ministry-journey-v1");
   const commands = api();
@@ -431,18 +476,7 @@ test("journey failure from the original run cannot terminate a recovered signed 
     policyVersion: "v1",
   } as const;
   await commands.perform(effect(id, "begin-review"), { kind: "begin_review" });
-  await sql("UPDATE @outbox SET status='sent',sent_at=clock_timestamp()");
-  await sql(
-    "INSERT INTO @workflow_progress(application_id,last_seen_at) VALUES($1,clock_timestamp()-interval '40 seconds')",
-    [id],
-  );
-  await recovery.tick();
-  const resumed = (
-    await sql(
-      "SELECT receipt_id FROM @outbox WHERE application_id=$1 AND topic='ministry/v2.application.resume'",
-      [id],
-    )
-  ).rows[0].receipt_id as string;
+  const resumed = await resume(recovery, id);
   for (const department of application.policy.requiredDepartments)
     await commands.perform(effect(id, "report"), {
       kind: "record_report",

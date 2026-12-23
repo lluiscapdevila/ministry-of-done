@@ -5,13 +5,30 @@ import type { Recovery } from "../adapters/postgres/recovery.js";
 import { CommandError, type EffectContext } from "../application/contracts.js";
 import { isTerminal } from "../domain/model.js";
 import type { DeskHooks } from "../testing/desk-hooks.js";
+import type { V2Signal } from "./contracts.js";
 import { type createDeskClient, workflowPolicy } from "./desk-client.js";
 import {
+  type ApplicationSignal,
   applicationRequested,
   applicationResumed,
   applicationSigned,
   applicationWithdrawn,
 } from "./events.js";
+
+export function recordWorkflowFailure(
+  api: CommandApi,
+  signal: ApplicationSignal | V2Signal,
+  runId: string,
+) {
+  return api.perform(
+    {
+      applicationId: signal.applicationId,
+      workflowVersion: signal.workflowVersion,
+      effectName: `workflow-failed-${runId.toLowerCase()}`,
+    },
+    { kind: "fail", reason: "workflow_failed", triggerReceiptId: signal.receiptId },
+  );
+}
 
 export const signalSchema = z.strictObject({
   applicationId: z.string().uuid(),
@@ -66,14 +83,7 @@ export function createApplicationFunctions(
         const parsed = signalSchema.safeParse(event.data.event.data);
         if (!parsed.success) return { ignored: "invalid-original-event" };
         return step.run("record-workflow-failure", () =>
-          api.perform(
-            {
-              applicationId: parsed.data.applicationId,
-              workflowVersion: "v1",
-              effectName: `workflow-failed-${event.data.run_id.toLowerCase()}`,
-            },
-            { kind: "fail", reason: "workflow_failed" },
-          ),
+          recordWorkflowFailure(api, parsed.data, event.data.run_id),
         );
       },
     },

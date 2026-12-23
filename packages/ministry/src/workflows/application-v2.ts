@@ -5,6 +5,7 @@ import type { WorkflowLedger } from "../adapters/postgres/workflow-ledger.js";
 import type { Application } from "../domain/model.js";
 import { isTerminal } from "../domain/model.js";
 import type { DeskHooks } from "../testing/desk-hooks.js";
+import { recordWorkflowFailure } from "./application.js";
 import { correlationV2, parseEvent, type V2Signal, v2SignalSchema } from "./contracts.js";
 import { type createDeskClient, workflowPolicy } from "./desk-client.js";
 import {
@@ -174,14 +175,7 @@ export function createApplicationV2(
         return step.run("record-workflow-failure", async () => {
           const owner = await ledger.application(parsed.data.applicationId);
           if (owner.scenario === "ministry-journey-v1") return { ignored: "different-scenario" };
-          return api.perform(
-            {
-              applicationId: parsed.data.applicationId,
-              workflowVersion: "v2",
-              effectName: `workflow-failed-${event.data.run_id.toLowerCase()}`,
-            },
-            { kind: "fail", reason: "workflow_failed" },
-          );
+          return recordWorkflowFailure(api, parsed.data, event.data.run_id);
         });
       },
     },
