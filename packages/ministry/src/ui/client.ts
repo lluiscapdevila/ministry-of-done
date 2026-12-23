@@ -70,6 +70,7 @@ function renderControls() {
   const status = snapshot?.status;
   const terminal = terminalStatus(status);
   const unavailable = requestUnavailable();
+  element("try-tick").hidden = unavailable || !!snapshot;
   requestButton.disabled = unavailable || !!(status && !terminal);
   signButton.disabled =
     unavailable || status !== "awaiting_signature" || !signatureAvailable(dossier);
@@ -220,6 +221,14 @@ function command(action: string) {
       body: { commandId: crypto.randomUUID() },
     });
 }
+element("try-tick").addEventListener("click", () => {
+  text("journey-quote", "Absolutely not. That’s how the Incident of 1987 started. Use the form.");
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+    element("goal").animate(
+      [{ translate: "0" }, { translate: "-5px" }, { translate: "5px" }, { translate: "0" }],
+      180,
+    );
+});
 signButton.addEventListener("click", () => command("signature"));
 withdrawButton.addEventListener("click", () => command("withdrawal"));
 inquiryButton.addEventListener("click", () => command("inquiries"));

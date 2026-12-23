@@ -411,6 +411,7 @@ p {
   margin: 12px 0 0;
 }
 .goal {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1723,4 +1724,14 @@ pre {
   .dialog-header h2 {
     font-size: 18px;
   }
+}
+#try-tick {
+  position: absolute;
+  width: 150px;
+  height: 62px;
+  background: transparent;
+  border: 0;
+}
+#try-tick:hover {
+  outline: 1px dashed var(--muted);
 }

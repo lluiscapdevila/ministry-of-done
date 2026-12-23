@@ -152,7 +152,7 @@ export function handoffDialogue(room: RoomId, view?: Dossier): [string, string] 
   switch (room) {
     case "intake":
     case "review":
-      return ["Just one box.", "Get me Legal."];
+      return ["Just one box.", "Call Bernard."];
     case "queue":
       return proofState(view, "invoke") === "Exercised"
         ? ["Third try worked!", "Bill all three."]
@@ -166,7 +166,7 @@ export function handoffDialogue(room: RoomId, view?: Dossier): [string, string] 
         ? ["Five inquiries.", "One reply. Generous."]
         : ["More paperwork?", "We call it closure."];
     case "clerks":
-      return ["Box ticked.", "Why?"];
+      return ["Box ticked.", "Tell the Minister."];
   }
 }
 

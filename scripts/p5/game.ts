@@ -18,6 +18,14 @@ export async function exploreOffice(page: Page) {
   };
   page.on("request", record);
   try {
+    assert.match(
+      (await page.locator("#journey-quote").textContent()) ?? "",
+      /National Completion Act/,
+    );
+    await page.locator("#try-tick").press("Enter");
+    assert.match((await page.locator("#journey-quote").textContent()) ?? "", /Incident of 1987/);
+    assert.equal(await page.isChecked("#done"), false);
+    assert.equal(await page.locator("#done").isDisabled(), true);
     await openPanel(page, "how");
     await page.locator('[data-room="intake"]').click();
     await page.keyboard.press("ArrowLeft");

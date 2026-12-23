@@ -58,12 +58,12 @@
       <ol id="paper-journey" aria-label="Application progress"></ol>
       <h1 id="application-heading" tabindex="-1"><span id="step-heading">One small task.</span></h1>
       <p id="guidance" class="lead" role="status">Should only take a moment.</p>
-      <label id="goal" class="goal"><input id="done" type="checkbox" disabled><span>Done</span></label>
+      <div id="goal" class="goal"><input id="done" type="checkbox" aria-label="Done" disabled><span>Done</span><button type="button" id="try-tick" aria-label="Try ticking it yourself" hidden></button></div>
       <ol id="paper-stamps" class="stamps" aria-label="Department approvals" hidden></ol>
       <div id="signature-block" hidden><div id="signature-line" class="signature-line" aria-hidden="true"></div><span class="signature-caption">YOUR SIGNATURE</span></div>
       <p id="completion-record" class="record-line" hidden>COMPLETION RECORDED</p>
       <div id="journey-theatre" class="journey-theatre" aria-hidden="true" hidden></div>
-      <div id="journey-dialogue" class="journey-dialogue" role="status" aria-live="polite" aria-atomic="true"><p id="journey-speaker" class="journey-speaker">Reception</p><p id="journey-quote" class="journey-quote">An entire ministry. At your service.</p><span id="queue-status" class="visually-hidden"></span></div>
+      <div id="journey-dialogue" class="journey-dialogue" role="status" aria-live="polite" aria-atomic="true"><p id="journey-speaker" class="journey-speaker">Margaret · Reception</p><p id="journey-quote" class="journey-quote">The National Completion Act of 1987 forbids ticking your own box.</p><span id="queue-status" class="visually-hidden"></span></div>
       <p id="deadline" class="fine"></p><p id="selected-scenario" class="fine"></p>
       <div id="paper-actions" class="document-actions">
         <form id="application-form"><button type="submit" id="request" class="primary-action" disabled>Mark as done</button></form>

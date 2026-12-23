@@ -355,3 +355,8 @@
 
 - Scoped alternate policies to explicit submission. Added a visible tracker, evidence count and signature return. See [local evidence](docs/jury-experience.md).
 - Type check, polling tests and the local Chromium visual queue scenario passed. Full regression gate pending.
+
+## P19 · Ministry lore
+
+- Introduced recurring clerks and the 1987 incident. A shortcut attempt changes only the dialogue. Truncated evidence cannot trigger the duplicate-denied line.
+- Type check, 73 unit tests and the bundled local Chromium guided desk passed.

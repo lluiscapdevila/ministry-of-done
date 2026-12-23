@@ -290,6 +290,10 @@ test("paper waits for consultant and cancellation receipts and never hides compl
   assert.equal(beat()?.visual, "done");
   view.journey.proofs.push({ id: "fail-fast", runs: ["child"], summary: "", exercised: true });
   assert.equal(beat()?.visual, "redundancy");
+  assert.match(beat()?.quote ?? "", /1987/);
+  view.journey.truncated = true;
+  assert.equal(beat()?.visual, "done");
+  view.journey.truncated = false;
   view.journey.scene = "evaluation";
   assert.ok(view.clerk);
   view.clerk.status = "failed";

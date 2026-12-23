@@ -12,3 +12,10 @@ the saved receipt separately from the deterministic explanation.
 The Chromium visual queue test exercised a signature becoming available in an
 open drawer, focus return with no POST, countdown and reduced motion. The P3
 browser scenario also checks the submitted policy after rejection, Escape and Close.
+
+## P19 · The Incident of 1987
+
+Margaret introduces the National Completion Act. Trying to tick the box by hand
+gets a reprimand. The guided browser test activates that shortcut by keyboard,
+checks the disabled box and records zero commands during exploration. The
+consultant, queue, registry and duplicate jokes follow the file's observations.
