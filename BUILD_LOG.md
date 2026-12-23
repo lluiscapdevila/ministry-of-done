@@ -360,3 +360,8 @@
 
 - Introduced recurring clerks and the 1987 incident. A shortcut attempt changes only the dialogue. Truncated evidence cannot trigger the duplicate-denied line.
 - Type check, 73 unit tests and the bundled local Chromium guided desk passed.
+
+## P20 · Completion and certificate
+
+- Added a receipt from dossier facts and separated the closing line from fixture diagnostics. Kept the denied duplicate visible after evaluation.
+- Type check and 74 unit tests passed, including missing timestamps and stale terminal statuses. Native browser journey under verification.

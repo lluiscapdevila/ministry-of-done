@@ -32,7 +32,7 @@ export function primitiveEvidence(view: Dossier) {
     priority: `${f.stamps} stamp effects recorded`,
     batch: `${f.archived} reports archived; ${f.batches} batches; largest input ${f.largestBatch}`,
     evals: view.clerk
-      ? `${view.clerk.acceptedScores} local score acknowledgements; fixture mode`
+      ? `${view.clerk.acceptedScores} score acknowledgements; fixture mode`
       : "No clerk evidence yet",
   };
   return primitiveCatalog.map((primitive) => ({

@@ -7,6 +7,7 @@ import {
   progress,
   proofState,
   signatureAvailable,
+  tickCost,
 } from "../packages/ministry/src/ui/journey-model.js";
 import { pollInterval } from "../packages/ministry/src/ui/polling.js";
 
@@ -198,9 +199,11 @@ test("incomplete journey evidence has a bounded fast finalization window", () =>
     mode: "fixture",
   };
   view.capturedAt = 29000;
+  assert.match(progress(view).label, /Finalizing/);
   assert.equal(proofState(view, "wait"), "Pending");
   assert.equal(pollInterval(view), 500);
   view.capturedAt = 30000;
+  assert.doesNotMatch(progress(view).label, /Finalizing/);
   assert.equal(proofState(view, "wait"), "Unavailable");
   assert.equal(pollInterval(view), 10000);
 });
@@ -332,4 +335,39 @@ test("clerk punchlines follow the observed order and verified outcomes", () => {
   for (const room of ["queue", "registry", "approval"] as const) {
     assert.deepEqual(handoffDialogue(room, view), handoffDialogue(room));
   }
+});
+
+test("the cost of a tick uses saved facts, omits missing time and never estimates from a poll", () => {
+  const view = completed();
+  assert.equal(tickCost(view), "");
+  view.certificate = {
+    id: "receipt",
+    applicationId: "file",
+    completedAt: 4300,
+    version: 5,
+    workflowVersion: "v2",
+    policyVersion: "v1",
+    departments: [],
+    signedAt: 1000,
+    mode: "fixture",
+  };
+  view.facts.reports = 3;
+  view.facts.consultantAttempts = 1;
+  view.facts.stamps = 4;
+  const cost = "3 reports · 1 consultant call · 4 stamps";
+  assert.equal(tickCost(view), cost);
+  view.timeline.entries.push({
+    id: "start",
+    kind: "requested",
+    at: 500,
+    outcome: "accepted",
+    version: 1,
+    fromStatus: null,
+    toStatus: "queued",
+  });
+  assert.equal(tickCost(view), `${cost} · 3.8s`);
+  view.capturedAt += 99999;
+  assert.equal(tickCost(view), `${cost} · 3.8s`);
+  view.application.status = "withdrawn";
+  assert.equal(tickCost(view), "");
 });

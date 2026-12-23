@@ -247,9 +247,7 @@ export async function polling(browser: Browser, h: P4Harness) {
     await enabled(page, "sign");
     await page.locator("#sign").click();
     await page.waitForFunction(() =>
-      document
-        .getElementById("clerk-evidence")
-        ?.textContent?.includes("2 local score acknowledgements"),
+      document.getElementById("clerk-evidence")?.textContent?.includes("2 score acknowledgements"),
     );
     const id = await selected(page);
     await h.waitFor("settled delivery evidence", async () => {
@@ -285,7 +283,7 @@ export async function polling(browser: Browser, h: P4Harness) {
       () =>
         document
           .getElementById("clerk-evidence")
-          ?.textContent?.includes("3 local score acknowledgements"),
+          ?.textContent?.includes("3 score acknowledgements"),
       undefined,
       { timeout: 5000 },
     );

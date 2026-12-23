@@ -8,8 +8,8 @@ function slip(label: string, value: string, urgent = false) {
   paper.append(node("strong", value));
   return paper;
 }
-function stamp(label: string, red = false) {
-  return node("div", label, `journey-stamp${red ? " red" : ""}`);
+function stamp(label: string) {
+  return node("div", label, "journey-stamp");
 }
 function consultation(view: Dossier, approved: boolean) {
   const failed = view.facts.consultantFailures;
@@ -89,8 +89,6 @@ function papers(visual: string, view: Dossier): HTMLElement[] {
       return [node("div", "Overdue notice · cancelled", "notice-printer retracted")];
     case "duplicate-pending":
       return [node("div", "Checking whether a second tick is permitted…", "fine")];
-    case "redundancy":
-      return [stamp("SECOND TICK · DENIED", true)];
     case "evaluation":
       return [stamp("EXPLANATION · UNDER REVIEW")];
     default:
@@ -152,12 +150,9 @@ export function renderJourneyBeat(
   hasApplication: boolean,
   beat: Beat | null,
 ) {
-  text(
-    "completion-record",
-    proofState(view, "fail-fast") === "Exercised"
-      ? "1 completion · 1 duplicate denied"
-      : "COMPLETION RECORDED",
-  );
+  const denied = proofState(view, "fail-fast") === "Exercised";
+  element("completion-record").classList.toggle("denied", denied);
+  text("completion-record", denied ? "1 completion · 1 duplicate denied" : "COMPLETION RECORDED");
   if (beat?.visual !== "queue" || !view?.journey?.queue) text("queue-status", "");
   const visible = !!beat && (!hasApplication || !!view?.journey);
   element("journey-dialogue").hidden = !visible;
@@ -165,7 +160,7 @@ export function renderJourneyBeat(
   if (!visible || !beat) return;
   text("journey-speaker", beat.speaker);
   text("journey-quote", beat.quote);
-  const simple = ["goal", "reflection", "done"].includes(beat.visual);
+  const simple = ["goal", "reflection", "done", "redundancy"].includes(beat.visual);
   element("journey-theatre").hidden = simple;
   element("journey-theatre").dataset.scene = beat.visual;
   if (beat.visual === "queue" && view?.journey?.queue) {

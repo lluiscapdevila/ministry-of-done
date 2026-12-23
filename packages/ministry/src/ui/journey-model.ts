@@ -202,23 +202,27 @@ export function signatureAvailable(view?: Dossier): boolean {
   );
 }
 
+// Only quote a duration if both ends of this file are in the saved record.
+export function tickCost(view?: Dossier) {
+  if (!view?.certificate || view.application.status !== "completed") return "";
+  const { reports, consultantAttempts, stamps } = view.facts;
+  const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
+  const costs = [
+    count(reports, "report"),
+    count(consultantAttempts, "consultant call"),
+    count(stamps, "stamp"),
+  ];
+  const start = view.timeline.entries.find((entry) => entry.kind === "requested")?.at;
+  const end = view.certificate.completedAt;
+  if (start !== undefined && end >= start) costs.push(`${((end - start) / 1000).toFixed(1)}s`);
+  return costs.join(" · ");
+}
+
 function completionBeat(view: Dossier): Beat {
   const journey = view.journey;
   if (!journey) return beats.done;
   // The committed tick can arrive one poll before the first post-completion scene.
   if (journey.scene === "reflection" && collectingEvidence(view)) return beats.done;
-  if (
-    !["done", "redundancy"].includes(journey.scene) &&
-    view.clerk?.text &&
-    (view.clerk.acceptedObjectiveScores === 2 ||
-      view.clerk.failedScores > 0 ||
-      view.clerk.attributionFailed)
-  )
-    return {
-      speaker: `Fixture clerk · ${view.clerk.variant} · ${view.clerk.acceptedObjectiveScores ?? 0}/2 checks recorded`,
-      quote: view.clerk.text,
-      visual: "done",
-    };
   if (journey.scene === "done") return { ...beats.done, visual: "duplicate-pending" };
   if (journey.scene === "redundancy")
     return proofState(view, "fail-fast") === "Exercised" ? beats.redundancy : beats.done;
@@ -228,5 +232,6 @@ function completionBeat(view: Dossier): Beat {
       quote: "Done. The explanation did not survive the paperwork.",
       visual: "done",
     };
-  return collectingEvidence(view) ? beats.evaluation : beats.done;
+  if (collectingEvidence(view)) return beats.evaluation;
+  return { ...beats.done, quote: "Thank you for your patience. It has been added to your file." };
 }

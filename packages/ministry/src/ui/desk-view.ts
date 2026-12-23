@@ -2,7 +2,7 @@ import type { DeskSnapshot } from "./contracts.js";
 import { date, element, list, node, text } from "./dom.js";
 import type { Dossier } from "./dossier-contracts.js";
 import { renderEvidence } from "./evidence.js";
-import { journeyBeat } from "./journey-model.js";
+import { journeyBeat, tickCost } from "./journey-model.js";
 import { renderJourneyBeat } from "./journey-view.js";
 import { paperFor } from "./paper-model.js";
 
@@ -142,6 +142,11 @@ function renderDeadline(snapshot: DeskSnapshot | undefined, dossier?: Dossier) {
 }
 function renderCertificate(view: Dossier | undefined) {
   const certificate = view?.certificate;
+  const cost = tickCost(view);
+  text("tick-cost", cost);
+  element("tick-cost").hidden = !cost;
+  text("certificate-cost", cost);
+  text("inquire", certificate ? "Ask if it’s really done" : "Ask for an update");
   element("certificate").hidden = !certificate;
   text(
     "certificate-notice",

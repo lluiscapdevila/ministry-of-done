@@ -1129,7 +1129,12 @@ pre {
   text-align: center;
   max-width: 225px;
 }
-.journey-stamp.red {
+.record-line.denied {
+  align-self: center;
+  padding: 4px 10px;
+  border: 2px solid;
+  transform: rotate(-3deg);
+  text-transform: uppercase;
   border-color: #954c43;
   color: #954c43;
 }
@@ -1528,7 +1533,7 @@ pre {
   .journey-theatre[data-scene="inquiries"] .questions span {
     animation: fold-slips 380ms ease-out forwards;
   }
-  .journey-theatre[data-scene="redundancy"] .journey-stamp {
+  .record-line.denied {
     animation: refusal 420ms ease-out;
   }
   .journey-theatre[data-scene="copies"] .journey-slip:first-child {
@@ -1734,4 +1739,27 @@ pre {
 }
 #try-tick:hover {
   outline: 1px dashed var(--muted);
+}
+.tick-cost {
+  text-align: center;
+  font:
+    600 13px / 1.55 ui-monospace,
+    monospace;
+  color: var(--ink);
+  text-wrap: balance;
+  margin: 0 auto 12px;
+}
+.document[data-stage="completion"] .goal {
+  min-height: 84px;
+  padding: 16px 0;
+}
+#completion-record {
+  margin-bottom: 10px;
+}
+#certificate {
+  margin-bottom: 24px;
+}
+#print-certificate {
+  background: var(--green);
+  color: white;
 }

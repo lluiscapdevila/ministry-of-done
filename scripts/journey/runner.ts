@@ -162,6 +162,18 @@ export async function runDefaultJourney(h: P4Harness) {
     () => document.getElementById("mechanism-count")?.textContent === "12 / 12",
   );
   assert.equal(await location.textContent(), "Explanation lounge");
+  assert.equal(await page.locator("#proof-progress.complete").textContent(), "12/12 exercised");
+  const cost = await page.locator("#tick-cost").textContent();
+  assert.match(cost ?? "", /^3 reports · 3 consultant calls · 4 stamps · [0-9]+[.][0-9]s$/);
+  assert.equal(await page.locator("#certificate-cost").textContent(), cost);
+  assert.equal(await page.locator("#completion-record.denied").isVisible(), true);
+  await page.locator("#collect").click();
+  assert.equal(await page.evaluate(() => document.activeElement?.id), "certificate-heading");
+  assert.equal(
+    await page.locator("#case-dialog section").first().getAttribute("id"),
+    "certificate",
+  );
+  await page.keyboard.press("Escape");
   await page.screenshot({
     path: join(h.services.logDirectory, "journey-completion.png"),
     fullPage: true,

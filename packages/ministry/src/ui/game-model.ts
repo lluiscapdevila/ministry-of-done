@@ -192,7 +192,7 @@ export function roomActivity(room: RoomId, snapshot?: DeskSnapshot, dossier?: Do
     queue: `${dossier.facts.stamps} stamps · ${dossier.facts.permits} permits`,
     registry: registryActivity(dossier),
     clerks: dossier.clerk
-      ? `${dossier.clerk.acceptedScores} local score acknowledgements`
+      ? `${dossier.clerk.acceptedScores} score acknowledgements`
       : "No explanation recorded yet",
   }[room];
 }

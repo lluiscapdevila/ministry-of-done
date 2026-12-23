@@ -77,9 +77,7 @@ export async function browserScenario(h: P4Harness) {
     );
     await h.scored(id, 3);
     await page.waitForFunction(() =>
-      document
-        .getElementById("clerk-evidence")
-        ?.textContent?.includes("3 local score acknowledgements"),
+      document.getElementById("clerk-evidence")?.textContent?.includes("3 score acknowledgements"),
     );
     await openPanel(page, "case");
     await page.screenshot({ path: join(h.services.logDirectory, "p4-desk.png"), fullPage: true });
