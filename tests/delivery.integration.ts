@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { after, before, beforeEach, test } from "node:test";
+import { setImmediate } from "node:timers/promises";
 import { Pool } from "pg";
 import { createCommands } from "../packages/ministry/src/adapters/commands.js";
 import { OutboxRelay, type Publisher } from "../packages/ministry/src/adapters/outbox-relay.js";
@@ -57,6 +58,28 @@ after(async () => {
   await competitor?.end();
   await pool?.end();
   await services.close();
+});
+test("a failed retry write drains sibling publications before the tick rejects", async () => {
+  const first = await message();
+  const second = await message();
+  const outbox = new Outbox(pool, schema);
+  outbox.fail = async () => {
+    throw new Error("retry write failed");
+  };
+  let delivered = false;
+  await assert.rejects(
+    relayOnce(outbox, async (event) => {
+      if (event.id === first.id) throw new Error("publish failed");
+      await setImmediate();
+      delivered = event.id === second.id;
+    }),
+    /retry write failed/,
+  );
+  assert.ok(delivered);
+  assert.equal(
+    (await sql("SELECT status FROM @outbox WHERE id=$1", [second.id])).rows[0].status,
+    "sent",
+  );
 });
 test("closing a sibling harness drops only its own schemas on a shared database", async () => {
   const sibling = new LocalServices();
