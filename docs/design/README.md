@@ -6,6 +6,7 @@ The Ministry of Done turns ticking one checkbox into a public bureaucracy. Visit
 
 ## Read the plan
 
+- [Database disconnect recovery](../decisions/0020-database-disconnects.md) covers transaction ownership, ambiguous commits and [P27–P30 verification](../p30-evidence.md).
 - [Office handoffs and dialogue](../decisions/0009-office-handoffs.md) explains how saved workflow evidence drives the main map and the clerks’ exchanges.
 - [P9–P11 final review](../final-review.md) covers the remaining scenes, measured visitor journeys and local rehearsal. The [scene guide](../../README.md#follow-a-file-through-the-code) maps each moment to the native implementation.
 

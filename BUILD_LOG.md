@@ -412,3 +412,10 @@
 - [Review, measurements and remaining risks](docs/reviews/2026-12-23-engineering-review.md) compare `ef16f8a` with clean local candidate `8c63ed3`. Reduced workflow reads, protected recovered cases from old failure callbacks and drained sibling publications. Simplified browser updates and excluded stale compiler outputs from the package.
 - All 217 aggregate tests passed with no skips. The default restart journey and each of five concurrent visitors reached 12/12. The separate local evaluation rehearsal and both local image checks passed. Only documentation changed after verification.
 - Fixture mode still has a lifetime limit of 100 calls per database namespace. No hosted database, GitHub, Cloud workflow or model provider was used for this review. No push or deployment.
+
+## P27–P30 · PostgreSQL disconnect recovery
+
+- P27 contains errors on checked-out clients and discards broken connections. P28 adds safe diagnostics for database loss and recovery, runtime startup, terminal worker closure and failed cleanup.
+- P29 exercises real loopback socket failures, including loss of a successful completion reply. Replaying the same effect returned one receipt, audit entry, certificate and outbound intent. [ADR 0020](docs/decisions/0020-database-disconnects.md) explains why the adapter never retries transactions.
+- P30 verified clean local commit `dd43bd4`. All 221 aggregate tests passed with no skips. The restart journey and five concurrent visitors reached 12/12. The local evaluation rehearsal and both image gates passed. See [measurements and remaining release checks](docs/p30-evidence.md).
+- The original cause of the dropped connection is unresolved. No push, hosted test or deployment occurred.

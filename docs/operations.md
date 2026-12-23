@@ -105,6 +105,21 @@ SIGTERM/SIGINT immediately mark the process draining, close HTTP, stop job sched
 
 Use readiness for ingress routing, not repeated liveness restarts during a database outage. Infrastructure alerts should cover readiness failures, generic `unavailable`/`shutdown_incomplete` logs, active applications beyond their lifetime and blocked outbox/recovery counts. Avoid logging environment values, cookies, full events or personal inputs.
 
+### Investigate a disconnect
+
+Correlate the instance, revision and UTC time in host logs with database events, worker state and a readiness sample. Keep the incident record free of raw connection strings, SQL, tokens, cookies and payloads.
+
+| Signal | Interpretation and next action |
+| --- | --- |
+| `database / unavailable` | `idle` means the pool lost an unused client. `acquire` means checkout failed, which may include capacity pressure. Repeated checkout failures are coalesced. Check connection counts, service events and reachability. |
+| `database / unavailable` during `begin`, `work` or `rollback` | The transaction lost a leased connection. Check the original operation and durable state. `rollback_failed` means cleanup also failed and the adapter discarded the client. |
+| `database / unavailable` during `commit` | Treat the outcome as unknown. Look up the original receipt and outbox state. Replay only through the supported command or effect path with the same identity. Never manually mint another completion. |
+| `database / recovered` | One transaction on this pool committed after a failure. Confirm readiness, the expected revision, worker connection and backlog separately. |
+| `runtime / startup_failed` | Check the reported phase, one of `configuration`, `dependencies`, `services`, `migrations`, `http`, `worker` or `jobs`. Correct the failed prerequisite before restarting. |
+| `runtime / worker_closed` or `shutdown_incomplete` | Check termination events and the supervisor restart. Confirm the new worker is active and old leases settle. A deliberate SIGTERM should never produce a worker-loss alert. |
+
+If readiness stays down, pause new intake using the procedure above and preserve the original database. Check for blocked work before redrive. A healthy process can still have an unavailable dependency. See [ADR 0020](decisions/0020-database-disconnects.md) and [the verification and rollback plan](p30-evidence.md).
+
 ## Recovery and original-message redrive
 
 Run private operator commands from the same package and DB configuration, never expose them as web routes:
