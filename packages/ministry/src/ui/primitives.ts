@@ -2,6 +2,7 @@
 export const primitiveCatalog = [
   {
     id: "steps",
+    journeySources: ["journey-review.ts"],
     name: "Durable steps",
     room: "intake",
     api: "step.run",
@@ -13,6 +14,7 @@ export const primitiveCatalog = [
   },
   {
     id: "fail-fast",
+    journeySources: ["journey-controls.ts"],
     name: "Fail fast",
     room: "intake",
     api: "NonRetriableError",
@@ -24,6 +26,7 @@ export const primitiveCatalog = [
   },
   {
     id: "invoke",
+    journeySources: ["journey-review.ts"],
     name: "Invoke",
     room: "review",
     api: "step.invoke",
@@ -35,6 +38,7 @@ export const primitiveCatalog = [
   },
   {
     id: "wait",
+    journeySources: ["journey-approval.ts"],
     name: "Wait for event",
     room: "approval",
     api: "step.waitForEvent",
@@ -47,6 +51,7 @@ export const primitiveCatalog = [
   },
   {
     id: "sleep",
+    journeySources: ["journey-completion.ts", "journey-controls.ts"],
     name: "Sleep & cancel",
     room: "approval",
     api: "step.sleepUntil · cancelOn",
@@ -58,17 +63,19 @@ export const primitiveCatalog = [
   },
   {
     id: "concurrency",
+    journeySources: ["journey-controls.ts"],
     name: "Concurrency",
     room: "queue",
     api: "concurrency.key",
     source: "controls.ts",
     scenario: "stamp-contention-and-minister",
     command: "pnpm demo stamp-contention-and-minister",
-    description: "One stamp desk per department and visitor.",
+    description: "One stamp at a time for each file and department.",
     limit: "Overlapping same-key work is required to verify the concurrency limit.",
   },
   {
     id: "throttle",
+    journeySources: ["journey-controls.ts"],
     name: "Throttling",
     room: "queue",
     api: "throttle",
@@ -80,6 +87,7 @@ export const primitiveCatalog = [
   },
   {
     id: "debounce",
+    journeySources: ["journey-controls.ts"],
     name: "Debounce",
     room: "registry",
     api: "debounce",
@@ -91,6 +99,7 @@ export const primitiveCatalog = [
   },
   {
     id: "fanout",
+    journeySources: ["journey-flow.ts"],
     name: "Fan-out",
     room: "review",
     api: "step.sendEvent",
@@ -103,6 +112,7 @@ export const primitiveCatalog = [
   },
   {
     id: "priority",
+    journeySources: ["journey-controls.ts"],
     name: "Priority",
     room: "queue",
     api: "priority.run",
@@ -114,6 +124,7 @@ export const primitiveCatalog = [
   },
   {
     id: "batch",
+    journeySources: ["journey-controls.ts"],
     name: "Batching",
     room: "registry",
     api: "batchEvents",
@@ -125,13 +136,14 @@ export const primitiveCatalog = [
   },
   {
     id: "evals",
+    journeySources: ["clerks.ts"],
     name: "Agent Evals",
     room: "clerks",
     api: "group.experiment · client.score.experiment",
     source: "clerks.ts",
     scenario: "clerk-experiment",
     command: "pnpm demo:clerks clerk-experiment",
-    description: "Two clerks explain the same tick. You judge the clarity.",
+    description: "One of two fixture clerks explains the tick. You judge the clarity.",
     limit: "Fixture scores verify attribution. They cannot establish live model quality.",
   },
 ] as const;

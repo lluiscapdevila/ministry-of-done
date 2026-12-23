@@ -782,6 +782,7 @@ dd {
 }
 .primitive-board {
   display: grid;
+  grid-auto-flow: row dense;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
@@ -828,15 +829,15 @@ dd {
 .implemented {
   grid-column: 2;
   justify-self: start;
-  background: #e3edde;
-  color: var(--green);
+  background: #e4e6e5;
+  color: var(--ink);
   padding: 2px 5px;
   font-size: 0.7rem;
 }
 .primitive-card.room-related {
   background: #eff2e7;
 }
-.primitive-card[aria-pressed="true"] {
+.primitive-card[aria-expanded="true"] {
   border-color: var(--green);
   box-shadow: 0 0 0 1px var(--green);
 }
@@ -1866,14 +1867,94 @@ pre {
   .document .journey-quote {
     font-size: 18px;
   }
-  .document .tick-cost {
-    max-width: 215px;
+  .tick-cost {
+    max-width: 225px;
     text-wrap: pretty;
+    font-size: 12px;
+  }
+  .desk-floor {
+    gap: 14px;
+    margin: 0 auto 10px;
+  }
+  .document .stamps {
+    padding: 10px 0;
   }
   .document .secondary-action {
     margin-top: 5px;
   }
+  .document[data-stage="signature"] .signature-caption {
+    margin-bottom: 0;
+  }
+  .document[data-stage="signature"] .signature-line {
+    height: 29px;
+  }
+  .document[data-stage="signature"] #deadline {
+    margin: 3px 0 7px;
+  }
   .document .journey-dialogue {
     margin-bottom: 6px;
+  }
+}
+#how-dialog {
+  scroll-padding-top: 82px;
+}
+.primitive-card[data-proof="Pending"] .implemented {
+  background: #fee4b1;
+  color: #62430a;
+}
+.primitive-card[data-proof="Unavailable"] .implemented {
+  background: #f9dfda;
+  color: #802e26;
+}
+.primitive-card[data-proof="Exercised"] .implemented {
+  background: #d7f0dc;
+  color: #184d2b;
+}
+#room-inspector {
+  grid-column: 1 / -1;
+  min-width: 0;
+  padding: 14px 18px;
+  background: #f1eddd;
+  border-left: 4px solid var(--green);
+  overflow-wrap: anywhere;
+}
+#room-title {
+  margin: 3px 0;
+}
+#room-observation {
+  font:
+    600 14px / 1.45 system-ui,
+    sans-serif;
+}
+#room-source {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 18px;
+}
+#room-source a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #245840;
+  font:
+    600 13px / 1.45 ui-monospace,
+    monospace;
+  text-underline-offset: 3px;
+}
+#room-code summary {
+  font-size: 14px;
+}
+@media (max-width: 640px) {
+  #how-dialog {
+    scroll-padding-top: 106px;
+  }
+  #room-inspector {
+    padding: 10px;
+  }
+  .primitive-card code {
+    font-size: 12px;
+  }
+  .primitive-card .implemented {
+    font-size: 12px;
   }
 }

@@ -47,6 +47,17 @@ export async function exploreOffice(page: Page) {
     await page.keyboard.press("ArrowUp");
     assert.equal(await page.locator("#room-title").textContent(), "Review committee");
     await page.locator('[data-mechanism="priority"]').click();
+    const priority = page.locator('[data-mechanism="priority"]');
+    assert.equal(await priority.getAttribute("aria-expanded"), "true");
+    assert.equal(await page.locator("#primitive-board > #room-inspector").isVisible(), true);
+    assert.match(
+      (await page.locator("#room-source a").getAttribute("href")) ?? "",
+      /journey-controls[.]ts$/,
+    );
+    await priority.press("Enter");
+    assert.equal(await priority.getAttribute("aria-expanded"), "false");
+    assert.equal(await page.locator("#primitive-board > #room-inspector").count(), 0);
+    await priority.press("Enter");
     assert.equal(await page.locator("#room-title").textContent(), "Priority");
     assert.equal(await page.locator("#room-apis").textContent(), "priority.run");
     assert.equal(
@@ -56,6 +67,7 @@ export async function exploreOffice(page: Page) {
     assert.equal(await page.locator("#follow-file").getAttribute("aria-pressed"), "false");
     await page.locator("#follow-file").click();
     assert.equal(await page.locator("#room-title").textContent(), "Intake");
+    assert.equal(await page.locator("#office-panel + #room-inspector").isVisible(), true);
     assert.equal(await page.locator("#case-marker").isVisible(), false);
     assert.equal(await page.evaluate(() => localStorage.getItem("ministry.application")), null);
     await closePanel(page);

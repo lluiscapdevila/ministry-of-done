@@ -16,6 +16,19 @@ Accepted presentation scope, 2026-12-01. Implements the approved desktop arrival
 
 The main screen pairs the paper with a read-only office map. At widths of 880 px and below the map sits above the paper. Its green FILE HERE badge and room outline reflect the current file, independently of any department selected in How it works. The location is announced as text. Reduced motion skips the transition. The menu, detailed explorer and twelve primitive cards remain available without extra steps on the paper.
 
+## Jury refinements
+
+[ADR 0016](../decisions/0016-jury-desk.md) adds the five-stage tracker and
+per-file proof count. The cabinet and trying to tick the empty box are optional
+local interactions. The Ministry’s response never changes the application.
+Only **Start application** inside Other cases uses the selected profile.
+The main button always starts the complete journey, including after rejection.
+When signing becomes available, **Return to sign** closes the current dialog
+and focuses the action. It cannot approve anything.
+
+The certificate leads the completed case file. Its work summary comes from
+saved counts and timestamps. See [local checks and UX details](../jury-experience.md).
+
 ## Secondary views
 
 Native modal dialogs preserve keyboard modality and Escape behavior; opening from the menu returns focus to the menu toggle on close. Collecting returns focus to the collection action. A disappeared action falls back to the paper heading. New file selection or session loss closes private dialogs; stale certificate/evidence content is cleared.

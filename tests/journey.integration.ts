@@ -263,6 +263,15 @@ async function queueFrames(h: P4Harness) {
         codes.every((code) => code.scrollWidth <= code.clientWidth && code.clientWidth > 175),
       ),
   );
+  await page.locator('[data-mechanism="priority"]').click();
+  const source = page.locator("#room-source a");
+  await source.focus();
+  await page.waitForResponse((r) => r.url().endsWith(path));
+  assert.equal(await source.evaluate((link) => document.activeElement === link), true);
+  assert.equal(
+    await page.locator("#how-dialog").evaluate((el) => el.clientWidth === el.scrollWidth),
+    true,
+  );
   await page.locator('[data-room="intake"]').click();
   await page.keyboard.press("Escape");
   assert.equal(await highlighted.textContent(), "Stamp & permit office");

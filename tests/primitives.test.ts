@@ -36,33 +36,38 @@ const expected: Record<PrimitiveId, { calls?: string[]; config?: string[]; const
   batch: { config: ["batchEvents"] },
   evals: { calls: ["group.experiment", "client.score.experiment"] },
 };
+function workflowNodes(file: string) {
+  assert.match(file, /^[a-z0-9-]+[.]ts$/);
+  return nodes(
+    parse(
+      readFileSync(new URL(`../packages/ministry/src/workflows/${file}`, import.meta.url), "utf8"),
+      { sourceType: "module", plugins: ["typescript"] },
+    ),
+  );
+}
+
+function assertImplementation(id: PrimitiveId, ast: Ast[]) {
+  const match = expected[id];
+  for (const call of match.calls ?? [])
+    assert.ok(
+      ast.some((node) => node.type === "CallExpression" && name(node.callee) === call),
+      `${id}: ${call}`,
+    );
+  for (const config of match.config ?? [])
+    assert.ok(
+      ast.some((node) => node.type === "ObjectProperty" && name(node.key) === config),
+      `${id}: ${config}`,
+    );
+  if (match.construct)
+    assert.ok(
+      ast.some((node) => node.type === "NewExpression" && name(node.callee) === match.construct),
+    );
+}
 test("all twelve visible primitives map to native executable code and runnable scenarios", () => {
   assert.deepEqual(primitiveCatalog.map((item) => item.id).sort(), Object.keys(expected).sort());
   for (const primitive of primitiveCatalog) {
-    const ast = nodes(
-      parse(
-        readFileSync(
-          new URL(`../packages/ministry/src/workflows/${primitive.source}`, import.meta.url),
-          "utf8",
-        ),
-        { sourceType: "module", plugins: ["typescript"] },
-      ),
-    );
-    const match = expected[primitive.id];
-    for (const call of match.calls ?? [])
-      assert.ok(
-        ast.some((node) => node.type === "CallExpression" && name(node.callee) === call),
-        `${primitive.id}: ${call}`,
-      );
-    for (const config of match.config ?? [])
-      assert.ok(
-        ast.some((node) => node.type === "ObjectProperty" && name(node.key) === config),
-        `${primitive.id}: ${config}`,
-      );
-    if (match.construct)
-      assert.ok(
-        ast.some((node) => node.type === "NewExpression" && name(node.callee) === match.construct),
-      );
+    assertImplementation(primitive.id, workflowNodes(primitive.source));
+    assertImplementation(primitive.id, primitive.journeySources.flatMap(workflowNodes));
     const isEvaluation = primitive.id === "evals";
     const scenarios = isEvaluation ? clerkScenarios : departmentScenarios;
     assert.ok(scenarios.some((scenario) => scenario.id === primitive.scenario));

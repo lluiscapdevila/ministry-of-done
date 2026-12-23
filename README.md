@@ -13,11 +13,13 @@ You want to tick a box. Legal hires a consultant who disconnects twice. A minist
 1. Choose **Mark as done**. Follow the green **FILE HERE** sign as clerks pass the file from desk to desk.
 2. Choose **Sign approval** when the paper arrives. Your signature cancels a reminder. The Ministry observes a mandatory period of reflection before ticking the box.
 
-Open **How it works** after the tick. Each card shows what ran for your file, which run did it and where to find the code. Give the last few receipts a moment to arrive. Collecting the certificate and rating the explanation are optional.
+Open **How it works** at any point. Choose a primitive to see the receipt and source links beneath its card. Expand **Run IDs and verification** for the native run IDs and local command. If the signature becomes available while you’re reading, **Return to sign** takes you back to the form.
+
+The tick can arrive before the last receipts. The counter shows how many primitives this file exercised. **Collect certificate** opens the printable receipt first. The clerk’s explanation and optional clarity rating are further down.
 
 To return to the opening screen, choose **Play again** below **Collect certificate**. Print the certificate first if you want a copy. Your next click on **Mark as done** opens a new file.
 
-**Verified on Render with Inngest Cloud.** One signed-out browser journey exercised all 12 primitives across 17 distinct Cloud runs. The clerk’s explanation received both objective scores and a later clarity rating. The clerks use deterministic fixtures. No model key is required.
+**Earlier hosted run on Render with Inngest Cloud.** One signed-out browser journey exercised all 12 primitives across 17 distinct Cloud runs. The clerk’s explanation received both objective scores and a later clarity rating. The clerks use deterministic fixtures. No model key is required.
 
 ## Follow a file through the code
 

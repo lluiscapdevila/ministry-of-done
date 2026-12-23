@@ -40,3 +40,19 @@ The local two-action journey with browser and worker restart exercised all twelv
 primitives, one completion, certificate collection, the receipt and replay.
 The separate visual queue test covered reverse priority, mobile layout and
 reduced-motion signature and cancellation.
+
+## P22 · Inline inspection
+
+Choose a card to move the inspector below its row. Choose the same card to
+collapse it or choose a room to inspect the map. Follow my file returns to the
+current room. The selected card and source links survive a poll. Run IDs and
+verification commands are behind a disclosure. Links use the personal repository
+and filenames from the bundled catalog. No file identifier goes into a link.
+
+The AST unit test checks both the default journey files and each alternate
+scenario's implementation. The browser test checks twelve observations against
+the saved dossier, opens the run details and checks source destinations without
+visiting GitHub. A separate local Chromium pass replayed saved dossiers at
+320, 375, 390, 768 and 1280 pixels. Neither the document nor the open evidence
+dialog overflowed horizontally. At 390 × 844 the sign and completion actions
+and footer count fit together. No live requests were needed.

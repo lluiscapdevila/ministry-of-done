@@ -191,8 +191,24 @@ export async function runDefaultJourney(h: P4Harness) {
     (await page.locator("#room-activity").textContent()) ?? "",
     /1 automatic reply · 0 visitor inquiries · 0 visitor replies/,
   );
+  await page.locator('[data-mechanism="debounce"]').click();
   for (const proof of completed.journey?.proofs ?? []) {
     await page.locator(`[data-mechanism="${proof.id}"]`).click();
+    assert.equal(await page.locator("#primitive-board #room-inspector").isVisible(), true);
+    assert.equal(await page.locator("#receipt-detail").isVisible(), false);
+    const links = page.locator("#room-source a");
+    assert.equal(await links.count(), proof.id === "sleep" ? 2 : 1);
+    for (const link of await links.all()) {
+      const url = new URL((await link.getAttribute("href")) ?? "");
+      assert.equal(url.origin, "https://github.com");
+      assert.ok(
+        url.pathname.startsWith(
+          "/lluiscapdevila/ministry-of-done/blob/main/packages/ministry/src/workflows/",
+        ),
+      );
+    }
+    await page.locator("#room-code summary").click();
+    assert.equal(await page.locator("#receipt-detail").isVisible(), true);
     const detail = await page.locator("#receipt-detail").textContent();
     assert.ok(detail?.includes("workflows/") && proof.runs.some((run) => detail.includes(run)));
     assert.equal(await page.locator("#room-observation").textContent(), proof.summary);

@@ -370,3 +370,8 @@
 
 - Added visual feedback, an optional cabinet and compact phone layout. No audio or changes to workflow timing.
 - The P20 bundled native journey passed 12/12 locally with one completion. P21 type check and Chromium visual queue passed, including reduced-motion reflection.
+
+## P22 · Inline primitive evidence
+
+- Kept one keyboard-accessible inspector for the cards and office. Added direct source links, distinct proof states and expandable run details. Both sets of workflow files are checked against executable TypeScript.
+- Type check, boundaries, all 74 unit tests and local responsive inspection passed. Zero complexity hotspots above 15. The first aggregate lint found an extra closing tag, which was corrected before the rerun.

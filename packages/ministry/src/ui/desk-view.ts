@@ -131,12 +131,13 @@ function renderDeadline(snapshot: DeskSnapshot | undefined, dossier?: Dossier) {
         ? `Mandatory reflection · ${seconds}s remaining`
         : "Reflection elapsed · awaiting the final stamp",
     );
+  const remaining = seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
   text(
     "deadline",
     seconds <= 0
       ? "Signature window elapsed · checking file"
       : dossier.journey.signatureReady
-        ? `Sign within ${seconds}s`
+        ? `Sign within ${remaining}`
         : "Preparing the signature desk…",
   );
 }

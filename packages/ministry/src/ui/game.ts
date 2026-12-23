@@ -1,5 +1,5 @@
 import type { DeskSnapshot } from "./contracts.js";
-import { element, node, text } from "./dom.js";
+import { element, list, node, text } from "./dom.js";
 import type { Dossier } from "./dossier-contracts.js";
 import { primitiveEvidence } from "./evidence.js";
 import {
@@ -116,6 +116,21 @@ function officeMotion() {
   };
 }
 
+// All paths come from the compiled catalogs, never from receipts or run IDs.
+function sourceLinks(files: string[]) {
+  const sources = [...new Set(files)];
+  list("room-source", sources.join(","), () =>
+    sources.map((file) => {
+      const link = document.createElement("a");
+      link.href = `https://github.com/lluiscapdevila/ministry-of-done/blob/main/packages/ministry/src/workflows/${file}`;
+      link.textContent = `↗ ${file}`;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      return link;
+    }),
+  );
+}
+
 // Exploration changes only the view. Business actions stay in the existing command client.
 export function officeGame() {
   const moveFile = officeMotion();
@@ -185,8 +200,10 @@ export function officeGame() {
       node("span", "In code", "implemented"),
     );
     button.addEventListener("click", () => {
-      select(primitive.room, primitive.id);
-      element("room-inspector").scrollIntoView({ block: "nearest" });
+      const expand = selectedPrimitive !== primitive.id;
+      select(primitive.room, expand ? primitive.id : undefined);
+      if (expand) element("room-inspector").scrollIntoView({ block: "nearest" });
+      button.scrollIntoView({ block: "nearest" });
     });
     primitiveButtons.set(primitive.id, button);
     element("primitive-board").append(button);
@@ -207,12 +224,27 @@ export function officeGame() {
     }
     for (const primitive of primitiveCatalog) {
       const button = primitiveButtons.get(primitive.id);
-      button?.setAttribute("aria-pressed", String(selectedPrimitive === primitive.id));
+      button?.setAttribute("aria-expanded", String(selectedPrimitive === primitive.id));
       button?.classList.toggle("room-related", selectedRoom === primitive.room);
     }
     element("follow-file").setAttribute("aria-pressed", String(following));
   }
+  const verification = element<HTMLDetailsElement>("room-code");
+  verification.addEventListener("toggle", () => {
+    if (verification.open) verification.scrollIntoView({ block: "nearest" });
+  });
+  function placeInspector() {
+    const target = selectedPrimitive
+      ? primitiveButtons.get(selectedPrimitive)
+      : element("office-panel");
+    const inspector = element("room-inspector");
+    if (target && inspector.previousElementSibling !== target) {
+      verification.open = false;
+      target.after(inspector);
+    }
+  }
   function renderInspector() {
+    placeInspector();
     const room = rooms.find((room) => room.id === selectedRoom) ?? rooms[0];
     const receipts = evidence && primitiveEvidence(evidence);
     const catalog = receipts ?? primitiveCatalog;
@@ -223,14 +255,11 @@ export function officeGame() {
     text("room-activity", roomActivity(room.id, current, evidence));
     const related = primitive ? [primitive] : catalog.filter((item) => item.room === room.id);
     text("room-apis", related.map((item) => item.api).join(" · "));
-    text(
-      "room-source",
-      related
-        .map((item) => `workflows/${item.source}`)
-        .filter((value, index, values) => values.indexOf(value) === index)
-        .join(" · "),
+    const files = related.flatMap((item) =>
+      evidence && !evidence.journey ? [item.source] : [...item.journeySources],
     );
-    text("room-command", related.map((item) => item.command).join("\n"));
+    sourceLinks(files);
+    text("room-command", [...new Set(related.map((item) => item.command))].join("\n"));
     const receipt = receipts?.find((item) => item.id === selectedPrimitive);
     const observed = receipt?.observation;
     const detail = element("receipt-detail");
@@ -238,12 +267,15 @@ export function officeGame() {
     text(
       "receipt-detail",
       receipt
-        ? `${receipt.state} · workflows/${receipt.source} · ${receipt.proof?.runs.join(" · ") || "No native run recorded"}`
+        ? `${receipt.state} · workflows/${files.join(" · workflows/")} · ${receipt.proof?.runs.join(" · ") || "No native run recorded"}`
         : "",
     );
     text(
       "room-observation",
-      observed ?? "Explore the office. Your file changes only through the application controls.",
+      observed ??
+        (primitive
+          ? "In code · File an application to collect live receipts."
+          : "Explore the office. Your file changes only through the application controls."),
     );
   }
   function render() {
@@ -263,7 +295,9 @@ export function officeGame() {
     );
     for (const [id, button] of primitiveButtons) {
       const label = button.querySelector(".implemented");
-      if (label) label.textContent = proofState(evidence, id);
+      const state = proofState(evidence, id);
+      button.dataset.proof = state;
+      if (label && label.textContent !== state) label.textContent = state;
     }
     const activeRoom = fileRoom(current, evidence?.journey?.scene);
     if (following) selectedRoom = activeRoom;
