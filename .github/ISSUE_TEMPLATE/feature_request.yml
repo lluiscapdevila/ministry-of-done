@@ -1,0 +1,17 @@
+name: Feature request
+description: Propose a change to the game or developer experience.
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Where does the current experience get in the way?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you change?
+      description: Describe the smallest change that would help and how to tell it works.
+    validations:
+      required: true

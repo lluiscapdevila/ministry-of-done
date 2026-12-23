@@ -344,3 +344,9 @@
 - [The hosted run](docs/hosted-journey.md) on c512557 reached 12/12 and matched 17 Production runs. Updated the public demo link and submission draft.
 - Added [Play again](docs/decisions/0015-replay.md) to return completed files to arrival. The browser test checks keyboard focus, a blank desk after reload, zero application writes during replay, preservation of the old proofs and a distinct next application.
 - Lint, type checking, import boundaries and 73 unit tests passed. The first unbundled local journey timed out after worker restart before replay. With the CI worker bundle and unchanged deadlines, the 12/12 restart journey, session recovery and guided desk passed. This change has no new database or worker requirements.
+
+## 2026-12-23 — Public contributions
+
+- Added repository-wide code ownership, issue forms, a pull request template and guides for [contributors](CONTRIBUTING.md) and [private security reports](SECURITY.md).
+- Protected `main` with pull requests, resolved conversations, linear history and a required GitHub Actions `local` check. The single maintainer can merge a passing change without a second reviewer. External fork workflows require maintainer approval.
+- Verified the signed commits behind all three v4 Action tags and pinned them. actionlint, lint, import boundaries and issue form checks passed. The parsed workflow matches the previous one apart from the three references. No runtime or deployment changes.
