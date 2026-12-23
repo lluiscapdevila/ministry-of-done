@@ -398,7 +398,7 @@ p {
   color: var(--ink);
   box-shadow: 1px 2px 0 var(--shadow);
 }
-.world:not([data-state="idle"]) .map-department:not(.file-here) {
+.world:not([data-state="idle"], [data-state="completed"]) .map-department:not(.file-here) {
   background: #19263535;
 }
 .map-department.file-here {
@@ -1889,7 +1889,212 @@ pre {
     21px / 1.35 Georgia,
     serif;
 }
-.world[data-state="completed"]:not([data-handoff]) .next-visitor {
+/* Only the trophy survives the Ministry's five-second joy permit. */
+.tick-award {
+  display: none;
+  position: absolute;
+  top: 50%;
+  left: 54%;
+  translate: -50% -50%;
+  align-items: center;
+  padding: 0 1.8cqw 0 0;
+  background: #17283e;
+  color: #ffe589;
+  border: max(1px, 0.3cqw) solid #ffc04a;
+  box-shadow:
+    0 0 0 0.3cqw #142339,
+    0 0.65cqw 0 #14233988;
+  white-space: nowrap;
+  text-align: center;
+}
+.world[data-state="completed"] .tick-award {
+  display: grid;
+}
+.tick-award .trophy {
+  grid-column: 1;
+  grid-row: 1 / 3;
+  width: 7cqw;
+  margin: -1cqw 0.8cqw;
+}
+.tick-award strong {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  font:
+    900 max(10px, 2.4cqw) / 1.1 system-ui,
+    sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.tick-award .joy-permit {
+  grid-column: 2;
+  display: none;
+  color: var(--paper);
+  font:
+    700 max(9px, 1.85cqw) / 1.2 ui-monospace,
+    monospace;
+}
+#paper-shower {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+#paper-shower div,
+#paper-shower i {
+  position: absolute;
+}
+#paper-shower i {
+  width: max(3px, 1cqw);
+  height: max(5px, 1.5cqw);
+  box-shadow: 0 1px 0 #14233966;
+  background: #ffce37;
+}
+#paper-shower i:nth-child(even) {
+  rotate: 65deg;
+}
+#paper-shower i:nth-child(3n) {
+  rotate: -25deg;
+  background: #79ffcb;
+}
+#paper-shower i:nth-child(3n + 2) {
+  background: #ff7869;
+}
+#paper-shower i:nth-child(4n + 2) {
+  width: 2.6cqw;
+  height: 3.2cqw;
+  border: 0.25cqw solid #fff9e9;
+  outline: 1px solid #14233980;
+  background: linear-gradient(
+      #263b55 12%,
+      transparent 12% 25%,
+      #c1bba8 25% 35%,
+      transparent 35% 48%,
+      #c1bba8 48% 58%,
+      transparent 58%
+    )
+    #fff9e9;
+}
+#paper-shower i:nth-child(4n + 2)::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 45%;
+  height: 34%;
+  background: #ce4135;
+  rotate: -12deg;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .world[data-celebrating] #paper-shower {
+    animation: joy-permit 5s linear;
+  }
+  .world[data-celebrating] #paper-shower i {
+    animation: paperwork 2s linear 2 both;
+  }
+  .world[data-celebrating] #staff > :not(.walking) .uniform {
+    animation: cheer 600ms var(--cheer) steps(4) 6;
+  }
+  .world[data-celebrating] #staff > :not(.walking) .sleeve {
+    transform-origin: 10px -23px;
+    animation: wave 600ms var(--cheer) steps(3) 6;
+  }
+  .world[data-celebrating] .map-department::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    animation: lights 1.4s var(--cheer) ease-out 3;
+  }
+  .world[data-celebrating] .tick-award {
+    left: 34%;
+    padding: 0.65cqw 2cqw 0.65cqw 0;
+    animation: bestow 600ms 350ms backwards;
+  }
+  .world[data-celebrating] .tick-award .trophy {
+    width: 12cqw;
+    margin: -3cqw 1cqw;
+  }
+  .world[data-celebrating] .tick-award strong {
+    grid-row: 1;
+    font-size: max(11px, 3.35cqw);
+  }
+  .world[data-celebrating] .tick-award .joy-permit {
+    display: block;
+  }
+  @container (width < 380px) {
+    .world[data-celebrating] .tick-award .joy-permit {
+      font-size: 8px;
+    }
+  }
+  @keyframes joy-permit {
+    0%,
+    90% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes paperwork {
+    0% {
+      opacity: 0;
+      translate: 0 0;
+      animation-timing-function: ease-out;
+    }
+    6% {
+      opacity: 1;
+    }
+    34% {
+      translate: calc(var(--drift) * 0.4) var(--rise);
+      animation-timing-function: ease-in;
+    }
+    88% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      translate: var(--drift) 42cqw;
+      transform: rotate(540deg) rotateY(360deg);
+    }
+  }
+  @keyframes cheer {
+    12%,
+    88% {
+      translate: 0 2px;
+    }
+    45%,
+    55% {
+      translate: 0 -17px;
+    }
+  }
+  @keyframes wave {
+    40%,
+    60% {
+      transform: rotate(-130deg);
+    }
+  }
+  @keyframes lights {
+    35% {
+      box-shadow:
+        inset 0 0 0 0.45cqw #ffe47a,
+        inset 0 0 4cqw #ffc347;
+    }
+  }
+  @keyframes bestow {
+    0% {
+      transform: translateY(-9cqw) scale(0.5) rotate(-8deg);
+      opacity: 0;
+    }
+    55% {
+      transform: translateY(0.6cqw) scale(1.05, 0.9);
+    }
+    78% {
+      transform: translateY(-0.5cqw) scale(0.98, 1.05);
+    }
+    100% {
+      transform: none;
+    }
+  }
+}
+.world[data-state="completed"]:not([data-handoff], [data-celebrating]) .next-visitor {
   visibility: visible;
   left: 13%;
   bottom: 42%;
@@ -1925,20 +2130,12 @@ pre {
   .goal input:checked::after {
     animation: refusal 380ms ease-out;
   }
-  .world[data-state="completed"] #staff .jacket {
-    animation: cheer 350ms steps(3) 2;
-  }
   @keyframes write-name {
     from {
       clip-path: inset(0 100% 0 0);
     }
     to {
       clip-path: inset(0);
-    }
-  }
-  @keyframes cheer {
-    50% {
-      translate: 0 -10px;
     }
   }
 }

@@ -27,7 +27,7 @@ The portrait and the clerk’s line accompany each scene. Short **native durable
 | Signature | “An overdue notice is already being prepared. Just in case.” | The notice is already sleeping; the signature listener is registered before enabling the action. |
 | Cancellation | “Your overdue notice has been cancelled. You’re welcome.” | A correlated internal `inngest/function.cancelled` receipt confirms native auxiliary cancellation. |
 | Reflection | “There is nothing you need to do. Please do it carefully.” | Real durable sleep until the stored reflection deadline. |
-| Completion | “Let the record show: done.” | Guarded completion, one tick, printable certificate. |
+| Completion | “Let the record show: done.” | Guarded completion, one tick, [five seconds of office celebration](../decisions/0018-joy-permit.md) and an immediately available certificate. |
 | Redundancy | “We asked to do it again. The answer was no.” | A new duplicate-completion attempt throws `NonRetriableError`, with one attempt and no retry. |
 | Explanation | “We are now evaluating the explanation of the tick.” | Existing native experiment and two objective score acknowledgements targeting its original run. The final line is the actual saved fixture explanation. |
 

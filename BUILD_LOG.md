@@ -393,3 +393,9 @@
 - Made the enabled signature action green with a pixel pencil. Added a silent corridor summons and a brief pulse after 15 seconds of availability. The reminder focuses the existing action without signing.
 - Lint, type check, import boundaries, 74 unit tests, the visual queue regression and the local 12/12 restart journey passed. [Browser evidence](docs/jury-experience.md#signature-reminder).
 - Focused validation only. The aggregate, Docker and Cloud gates were not rerun.
+
+## Five seconds of joy
+
+- Added a silent office celebration and a lasting award for one completed checkbox. The saved file drives both. See [the decision](docs/decisions/0018-joy-permit.md) and [browser checks](docs/jury-experience.md#completion-celebration).
+- Lint, type check, import boundaries, 74 unit tests, the visual queue regression and the local 12/12 restart journey passed. Maximum measured complexity was 15.
+- Focused validation only. The aggregate, Docker and Cloud gates were not rerun.

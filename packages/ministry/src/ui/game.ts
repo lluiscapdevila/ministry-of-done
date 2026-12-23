@@ -25,6 +25,7 @@ function staffOffice() {
     actor.removeAttribute("id");
     const { x, y, coat, skin } = stations[id];
     actor.style.color = coat;
+    actor.style.setProperty("--cheer", `${index * 100}ms`);
     actor.style.setProperty("--skin", skin);
     actor.style.setProperty("--x", `${x}px`);
     actor.style.setProperty("--y", `${y}px`);
@@ -42,9 +43,38 @@ function position(actor: SVGGElement) {
   return { x: matrix.m41, y: matrix.m42 };
 }
 
+function officeCelebration(stage: HTMLElement) {
+  const shower = element("paper-shower");
+  function stop() {
+    delete stage.dataset.celebrating;
+    shower.replaceChildren();
+  }
+  shower.addEventListener("animationend", (event) => {
+    if (event.target === shower) stop();
+  });
+  function start() {
+    for (const [index, room] of rooms.entries()) {
+      const burst = node("div", "");
+      burst.style.left = `${room.x}%`;
+      burst.style.top = `${room.y}%`;
+      for (let i = 0; i < 12; i++) {
+        const scrap = node("i", "");
+        scrap.style.setProperty("--drift", `${(i - 5.5) * 4}cqw`);
+        scrap.style.setProperty("--rise", `-${10 + ((i * 7 + index) % 12)}cqw`);
+        scrap.style.animationDelay = `${index * 100 + ((i * 5) % 12) * 32}ms`;
+        burst.append(scrap);
+      }
+      shower.append(burst);
+    }
+    stage.dataset.celebrating = "";
+  }
+  return { start, stop };
+}
+
 function officeMotion() {
   const actors = staffOffice();
   const stage = element("office-stage");
+  const party = officeCelebration(stage);
   const folder = element("travel-folder");
   const talk = element("clerk-talk");
   const duration = 5600;
@@ -54,6 +84,7 @@ function officeMotion() {
   let trips: Animation[] = [];
 
   function settle() {
+    party.stop();
     for (const trip of trips) {
       trip.onfinish = null;
       trip.cancel();
@@ -92,6 +123,7 @@ function officeMotion() {
     if (from === room) return;
     settle();
     if (!from) return;
+    if (status === "completed") party.start();
     const sender = actors.get(from);
     const receiver = actors.get(room);
     if (!sender || !receiver) return;
@@ -153,6 +185,7 @@ export function officeGame() {
     button.className = `room room-${room.id}`;
     button.dataset.room = room.id;
     const department = node("div", "", "map-department");
+    department.style.setProperty("--cheer", `${index * 100}ms`);
     department.append(node("span", room.name));
     departments.set(room.id, department);
     element("departments").append(department);
@@ -278,6 +311,17 @@ export function officeGame() {
           : "Explore the office. Your file changes only through the application controls."),
     );
   }
+  function renderLocation(room: (typeof rooms)[number]) {
+    const award = current?.status === "completed" ? " · Tick of the Year" : "";
+    text("file-location", current ? `File location: ${room.name}${award}` : "");
+    const marker = element("case-marker");
+    marker.hidden = !current;
+    marker.style.setProperty("--file-x", `${room.x}%`);
+    marker.style.setProperty("--file-y", `${room.y}%`);
+    element("office-stage").dataset.activeRoom = room.id;
+    element("office-stage").dataset.state = current?.status ?? "idle";
+    moveFile(current, room.id, evidence);
+  }
   function render() {
     text(
       "file-outcome",
@@ -304,14 +348,7 @@ export function officeGame() {
     renderSelection(activeRoom);
     renderInspector();
     const room = rooms.find((room) => room.id === activeRoom) ?? rooms[0];
-    text("file-location", current ? `File location: ${room.name}` : "");
-    const marker = element("case-marker");
-    marker.hidden = !current;
-    marker.style.setProperty("--file-x", `${room.x}%`);
-    marker.style.setProperty("--file-y", `${room.y}%`);
-    element("office-stage").dataset.activeRoom = room.id;
-    element("office-stage").dataset.state = current?.status ?? "idle";
-    moveFile(current, room.id, evidence);
+    renderLocation(room);
     const counts = gameCounters(current, evidence);
     text("game-approvals", `${counts.reports} / ${counts.requiredReports}`);
     text("game-receipts", current && !evidence ? "…" : String(counts.receipts));

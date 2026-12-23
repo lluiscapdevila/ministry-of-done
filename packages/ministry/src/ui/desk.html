@@ -11,6 +11,7 @@
   <div id="office-stage" class="world" data-state="idle" role="img" aria-label="Ministry office map">
     <img class="office-art" src="/assets/ministry.svg" width="960" height="560" alt="">
     <div id="departments"></div>
+    <div id="paper-shower" aria-hidden="true"></div>
     <svg class="office-crew" viewBox="0 0 960 560" aria-hidden="true" shape-rendering="crispEdges">
       <defs>
         <g id="clerk-sprite" fill="#222b39">
@@ -47,6 +48,18 @@
         <path fill="#103c2b" d="M4 3h10v6h-10z"/>
       </g>
     </svg>
+    <div class="tick-award" aria-hidden="true">
+      <svg class="trophy" aria-hidden="true" viewBox="0 0 36 36" shape-rendering="crispEdges">
+        <path fill="#142339" d="M6 2h24v3h5v9h-2v3h-4v2h-4v3h-4v4h5v3h3v6H7v-6h3v-3h5v-4h-4v-3H7v-2H3v-3H1V5h5z"/>
+        <path fill="#ffb332" d="M3 7h30v6h-2v2h-4v-2h2v-2h2V9H5v2h2v2h2v2H5v-2H3zM8 4h20v10h-2v3h-3v2h-4v9h5v2H12v-2h5v-9h-4v-2h-3v-3H8z"/>
+        <path fill="#ffe266" d="M8 4h17v9h-2v3h-3v2h-7v-2h-3v-3H8zM9 31h18v2H9z"/>
+        <path fill="#fffadc" d="M8 4h20v2H8zM10 7h2v6h-2zM13 28h6v2h-6z"/>
+        <path fill="#142339" d="M14 7h9v9h-9z"/>
+        <path fill="#82ffac" d="M15 11h2v1h1v-1h1v-1h1V9h2v2h-1v1h-1v1h-1v1h-2v-1h-2z"/>
+      </svg>
+      <strong>Tick of the Year</strong>
+      <small class="joy-permit">5 seconds of joy approved.</small>
+    </div>
     <div id="clerk-talk" aria-hidden="true">
       <span id="sender-line" class="clerk-line"></span>
       <span id="receiver-line" class="clerk-line"></span>

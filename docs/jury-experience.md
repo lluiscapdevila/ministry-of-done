@@ -99,3 +99,15 @@ A separate Chromium pass with a saved local dossier observed the reminder
 after 15.014 seconds on the real browser clock. The stamp, exclamation mark
 and button pulse ran without stealing focus. The office and action were checked
 at 1360, 390 and 320 pixels wide. This reminder has no workflow side effects.
+
+## Completion celebration
+
+The [joy permit](decisions/0018-joy-permit.md) lets six departments celebrate
+one saved tick. The local browser regression checks the five-second animation,
+the six paper bursts, space for the handoff on a phone, cleanup and restoration
+without replay. Withdrawal earns no trophy. The browser issued no new commands.
+
+The native local restart journey reached 12/12 with reduced motion, a still
+trophy and a usable certificate. A separate Chromium replay with saved local
+evidence showed the celebration ending on its own and reception calling
+“Next!” after the handoff. Layout captures covered 320 to 1440 pixels wide.

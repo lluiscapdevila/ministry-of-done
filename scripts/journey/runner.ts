@@ -162,6 +162,8 @@ export async function runDefaultJourney(h: P4Harness) {
     () => document.getElementById("mechanism-count")?.textContent === "12 / 12",
   );
   assert.equal(await location.textContent(), "Explanation lounge");
+  assert.ok(await page.locator(".tick-award").isVisible());
+  assert.equal(await page.locator("#paper-shower i").count(), 0, "Reduced motion skips confetti");
   assert.equal(await page.locator("#proof-progress.complete").textContent(), "12/12 exercised");
   const cost = await page.locator("#tick-cost").textContent();
   assert.match(cost ?? "", /^3 reports · 3 consultant calls · 4 stamps · [0-9]+[.][0-9]s$/);

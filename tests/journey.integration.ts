@@ -364,6 +364,34 @@ async function queueFrames(h: P4Harness) {
   assert.equal(await page.isChecked("#done"), false);
   view.application.status = "withdrawn";
   await page.waitForSelector("#journey-theatre", { state: "hidden" });
+  const trophy = page.locator(".tick-award");
+  const shower = page.locator("#paper-shower");
+  assert.equal(await trophy.isVisible(), false, "Withdrawal earns no trophy");
+
+  // Watch the final tick, then receive more evidence for the same file.
+  view.application.status = "reflecting";
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.reload();
+  await page.waitForSelector('#office-stage[data-state="reflecting"]');
+  view.application.status = "completed";
+  view.journey.scene = "done";
+  await page.waitForSelector("#office-stage[data-celebrating]");
+  assert.ok(await page.isChecked("#done"));
+  assert.equal(await shower.locator("div:has(i)").count(), 6);
+  const permit = await shower.evaluateHandle((el) => el.getAnimations()[0]);
+  assert.equal(await permit.evaluate((a) => a?.effect?.getTiming().duration), 5000);
+  await receiver.waitFor();
+  const prize = await trophy.boundingBox();
+  const file = await folder.boundingBox();
+  assert.ok(prize && file && prize.x >= 0 && prize.x + prize.width < file.x);
+  assert.equal(await shower.evaluate((el, a) => el.getAnimations()[0] === a, permit), true);
+  await permit.evaluate((a) => a?.finish());
+  await page.waitForSelector("#office-stage[data-celebrating]", { state: "detached" });
+  assert.equal(await shower.locator("i").count(), 0);
+  assert.ok(await trophy.isVisible());
+  await page.reload();
+  await trophy.waitFor();
+  assert.equal(await shower.locator("i").count(), 0, "Restoring a file cannot replay the party");
   assert.deepEqual(writes, []);
 }
 
