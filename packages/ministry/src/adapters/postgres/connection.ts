@@ -17,11 +17,12 @@ export async function inTransaction<T>(
     await client.query(
       mode === "snapshot" ? "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY" : "BEGIN",
     );
-    await client.query("SELECT set_config('search_path',$1,true)", [
-      `${identifier}, pg_catalog, pg_temp`,
-    ]);
-    await client.query("SET LOCAL lock_timeout = '5s'");
-    await client.query("SET LOCAL statement_timeout = '10s'");
+    await client.query(
+      `SELECT set_config('search_path',$1,true),
+              set_config('lock_timeout','5s',true),
+              set_config('statement_timeout','10s',true)`,
+      [`${identifier}, pg_catalog, pg_temp`],
+    );
     const result = await work(client);
     await client.query("COMMIT");
     return result;

@@ -3,7 +3,7 @@ import type { CommandApi } from "../adapters/commands.js";
 import type { JourneyLog } from "../adapters/postgres/journey.js";
 import type { Recovery } from "../adapters/postgres/recovery.js";
 import type { WorkflowLedger } from "../adapters/postgres/workflow-ledger.js";
-import { isTerminal } from "../domain/model.js";
+import { type Application, isTerminal, policyV1 } from "../domain/model.js";
 import type { V2Signal } from "./contracts.js";
 import type { createDeskClient } from "./desk-client.js";
 import {
@@ -15,6 +15,7 @@ import {
   journeyStamp,
 } from "./journey-events.js";
 
+const departments = policyV1.requiredDepartments;
 export type JourneyStep = GetStepTools<ReturnType<typeof createDeskClient>>;
 export type JourneyFlow = {
   step: JourneyStep;
@@ -35,7 +36,7 @@ export async function show(f: JourneyFlow, scene: string) {
 export async function awaitEvidence(
   f: JourneyFlow,
   name: string,
-  check: () => Promise<boolean>,
+  check: (application: Application) => boolean | Promise<boolean>,
   limit = 30,
 ) {
   for (let n = 0; n < limit; n++) {
@@ -44,7 +45,7 @@ export async function awaitEvidence(
       if (isTerminal(app.status) && app.status !== "completed")
         throw new Error(`Application ${app.status}`);
       await f.recovery.observe(app.id);
-      return check();
+      return check(app);
     });
     if (done) return;
     await f.step.sleep(`wait-evidence-${name}-${n}`, "1s");
@@ -56,7 +57,7 @@ export async function reviewJourney(f: JourneyFlow) {
   const existing = await step.run("read-report-progress", () =>
     f.ledger.application(data.applicationId),
   );
-  if (existing.reports.length === 3) return;
+  if (existing.reports.length === departments.length) return;
   await step.run("begin-review", () =>
     api.perform(
       {
@@ -70,25 +71,14 @@ export async function reviewJourney(f: JourneyFlow) {
   await show(f, "copies");
   await step.sendEvent(
     "dispatch-departments",
-    (["records", "compliance", "legal"] as const).map((department) =>
-      journeyDepartment.create({ ...data, department }),
-    ),
+    departments.map((department) => journeyDepartment.create({ ...data, department })),
   );
-  await awaitEvidence(
-    f,
-    "reports",
-    async () => (await f.ledger.application(data.applicationId)).reports.length === 3,
-  );
+  await awaitEvidence(f, "reports", (app) => app.reports.length === departments.length);
 }
 export async function queueJourney(f: JourneyFlow) {
   const { step, data, ledger, log, runId } = f;
-  const effects = async () =>
-    new Set(
-      (await ledger.evidence(data.applicationId)).effects
-        .filter((row) => row.kind === "stamp")
-        .map((row) => String(row.job_key)),
-    );
-  const prior = await step.run("read-stamp-progress", async () => [...(await effects())]);
+  const effects = () => ledger.effectKeys(data.applicationId, "stamp");
+  const prior = await step.run("read-stamp-progress", effects);
   const done = new Set(prior);
   const jobs = [
     { ...data, job: "first" as const },
@@ -101,12 +91,9 @@ export async function queueJourney(f: JourneyFlow) {
   await show(f, "desk");
   if (!done.has(key(data))) {
     await step.sendEvent("occupy-records-desk", journeyStamp.create(data));
-    await awaitEvidence(f, "occupied-desk", async () => {
-      const evidence = await ledger.evidence(data.applicationId);
-      return evidence.attempts.some(
-        (row) => row.kind === "stamp" && ["running", "succeeded"].includes(String(row.outcome)),
-      );
-    });
+    await awaitEvidence(f, "occupied-desk", () =>
+      ledger.stampStarted(data.applicationId, key(data)),
+    );
   }
   if (!done.has("journey-records-routine"))
     await step.sendEvent("queue-routine-paper", journeyStamp.create({ ...data, job: "routine" }));
@@ -122,7 +109,7 @@ export async function queueJourney(f: JourneyFlow) {
     log.fact(data.applicationId, runId, "queue-dispatched"),
   );
   await awaitEvidence(f, "stamps", async () => {
-    const saved = await effects();
+    const saved = new Set(await effects());
     return jobs.every((job) => saved.has(key(job)));
   });
 }
@@ -131,16 +118,13 @@ export async function registryJourney(f: JourneyFlow) {
   await show(f, "ink");
   await step.sendEvent(
     "request-permit-burst",
-    (["records", "compliance", "legal"] as const).map((department) =>
-      journeyPermit.create({ ...data, department }),
-    ),
+    departments.map((department) => journeyPermit.create({ ...data, department })),
   );
   await awaitEvidence(
     f,
     "permits",
     async () =>
-      (await ledger.evidence(data.applicationId)).effects.filter((row) => row.kind === "permit")
-        .length === 3,
+      (await ledger.effectKeys(data.applicationId, "permit")).length === departments.length,
   );
   await show(f, "inquiries");
   const burstClock = await step.run("timestamp-inquiry-burst", () => Date.now() - 5);
@@ -154,14 +138,12 @@ export async function registryJourney(f: JourneyFlow) {
   await show(f, "archive");
   await step.sendEvent(
     "submit-archive-together",
-    (["records", "compliance", "legal"] as const).map((department) =>
-      journeyArchive.create({ ...data, department }),
-    ),
+    departments.map((department) => journeyArchive.create({ ...data, department })),
   );
   await awaitEvidence(
     f,
     "archive",
-    async () => (await ledger.evidence(data.applicationId)).archived.length === 3,
+    async () => (await ledger.archiveCount(data.applicationId)) === departments.length,
   );
 }
 export function journeyData(signal: V2Signal): JourneyInput {

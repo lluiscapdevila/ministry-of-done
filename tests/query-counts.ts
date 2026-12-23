@@ -30,6 +30,7 @@ export async function countQueries<T>(pool: Pool, work: (observed: Pool) => Prom
   );
   return {
     result,
+    total: queries.length,
     statements: observedQueries.map((query) => query.text),
     queries: observedQueries,
   };

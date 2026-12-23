@@ -142,50 +142,61 @@ export class WorkflowLedger {
       );
     });
   }
+  async effectKeys(applicationId: string, kind: "stamp" | "permit") {
+    return inTransaction(this.pool, this.schema, async (tx) => {
+      const result = await tx.query<{ job_key: string }>(
+        "SELECT job_key FROM work_effects WHERE application_id=$1 AND kind=$2 ORDER BY recorded_at LIMIT 100",
+        [applicationId, kind],
+      );
+      return result.rows.map((row) => row.job_key);
+    });
+  }
+  async stampStarted(applicationId: string, jobKey: string) {
+    return inTransaction(this.pool, this.schema, async (tx) => {
+      const result = await tx.query(
+        `SELECT 1 FROM work_attempts WHERE application_id=$1 AND kind='stamp'
+         AND job_key=$2 AND outcome IN ('running','succeeded') LIMIT 1`,
+        [applicationId, jobKey],
+      );
+      return result.rowCount === 1;
+    });
+  }
+  async archiveCount(applicationId: string) {
+    return inTransaction(this.pool, this.schema, async (tx) => {
+      const result = await tx.query(
+        "SELECT department_id FROM archived_reports WHERE application_id=$1",
+        [applicationId],
+      );
+      return result.rows.length;
+    });
+  }
+  // Full diagnostic history is for probes. Workflow checkpoints only read their own fact.
   async evidence(applicationId: string) {
-    return inTransaction(this.pool, this.schema, async (tx) => ({
-      attempts: (
-        await tx.query(
+    return inTransaction(this.pool, this.schema, async (tx) => {
+      const rows = async (sql: string) => (await tx.query(sql, [applicationId])).rows;
+      return {
+        attempts: await rows(
           "SELECT kind,job_key,ordinal,run_id,started_at,finished_at,outcome FROM work_attempts WHERE application_id=$1 ORDER BY started_at,id LIMIT 100",
-          [applicationId],
-        )
-      ).rows,
-      effects: (
-        await tx.query(
+        ),
+        effects: await rows(
           "SELECT kind,job_key,recorded_at FROM work_effects WHERE application_id=$1 ORDER BY recorded_at LIMIT 100",
-          [applicationId],
-        )
-      ).rows,
-      inquiries: (
-        await tx.query(
+        ),
+        inquiries: await rows(
           "SELECT sequence,requested_at FROM inquiries WHERE application_id=$1 ORDER BY sequence LIMIT 20",
-          [applicationId],
-        )
-      ).rows,
-      replies: (
-        await tx.query(
+        ),
+        replies: await rows(
           "SELECT sequence,recorded_at FROM inquiry_replies WHERE application_id=$1 ORDER BY sequence LIMIT 20",
-          [applicationId],
-        )
-      ).rows,
-      batches: (
-        await tx.query(
+        ),
+        batches: await rows(
           "SELECT run_id,input_count,recorded_at FROM archive_batches WHERE application_id=$1 ORDER BY recorded_at LIMIT 100",
-          [applicationId],
-        )
-      ).rows,
-      archived: (
-        await tx.query(
+        ),
+        archived: await rows(
           "SELECT department_id,first_batch FROM archived_reports WHERE application_id=$1 ORDER BY department_id LIMIT 3",
-          [applicationId],
-        )
-      ).rows,
-      observations: (
-        await tx.query(
+        ),
+        observations: await rows(
           "SELECT run_id,step_id,value FROM workflow_observations WHERE application_id=$1 ORDER BY recorded_at LIMIT 100",
-          [applicationId],
-        )
-      ).rows,
-    }));
+        ),
+      };
+    });
   }
 }

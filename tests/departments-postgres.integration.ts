@@ -27,6 +27,8 @@ import { recordJourneyFailure } from "../packages/ministry/src/workflows/journey
 import { assessConsultation } from "../packages/ministry/src/workflows/journey-review.js";
 import { LocalServices, root, waitFor } from "../scripts/local-services.js";
 
+import { countQueries } from "./query-counts.js";
+
 const services = new LocalServices();
 const schema = services.deskSchema;
 let pool: Pool;
@@ -180,6 +182,30 @@ test("inquiry intake atomically limits twenty intents; receipt replay does not c
     api().execute(other, { ...command, commandId: randomUUID() }),
     (error: unknown) => error instanceof CommandError && error.code === "not_found",
   );
+});
+test("journey checkpoints read only their own fact and wait for the intended desk", async () => {
+  const {
+    application: { id },
+  } = await request("v2", "ministry-journey-v1");
+  const claim = await ledger().begin({
+    applicationId: id,
+    kind: "stamp",
+    jobKey: "first",
+    runId: "run",
+  });
+  assert.equal(claim.state, "started");
+  assert.equal(await ledger().stampStarted(id, "other"), false);
+  assert.equal(await ledger().stampStarted(id, "first"), true);
+  await ledger().finish(claim.id, true);
+  const reads = await countQueries(pool, async (observed) => {
+    const work = new WorkflowLedger(observed, schema);
+    assert.deepEqual(await work.effectKeys(id, "stamp"), ["first"]);
+    assert.deepEqual(await work.effectKeys(id, "permit"), []);
+    assert.equal(await work.stampStarted(id, "first"), true);
+    assert.equal(await work.archiveCount(id), 0);
+  });
+  assert.equal(reads.statements.length, 4);
+  assert.equal(reads.total, 16); // BEGIN, local settings, fact, COMMIT per checkpoint.
 });
 test("consultant budget remains three across parent runs and successful work replays one effect", async () => {
   const { application } = await request();
