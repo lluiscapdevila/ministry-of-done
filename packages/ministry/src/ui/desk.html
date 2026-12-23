@@ -4,8 +4,9 @@
 <body>
 <a class="skip-link" href="#application-heading">Skip to application</a>
 <main class="ministry-screen">
-  <header class="app-header"><div class="identity"><span class="crest" aria-hidden="true">M</span><span class="wordmark">MINISTRY OF DONE</span></div><button id="menu-toggle" class="menu-toggle" type="button" aria-label="Open Ministry menu" aria-controls="desk-menu" aria-expanded="false">···</button><nav id="desk-menu" aria-label="Ministry options" hidden><button type="button" id="open-case" data-open="case-dialog">Case file</button><button type="button" id="open-cases" data-open="cases-dialog">Other cases</button><button type="button" id="open-how" data-open="how-dialog">How it works</button></nav></header>
+  <header class="app-header"><div class="identity"><span class="crest" aria-hidden="true">M</span><span class="wordmark">MINISTRY OF DONE</span></div><button class="how-link" type="button" data-open="how-dialog">How it works <span id="proof-progress"></span></button><button id="menu-toggle" class="menu-toggle" type="button" aria-label="Open Ministry menu" aria-controls="desk-menu" aria-expanded="false">···</button><nav id="desk-menu" aria-label="Ministry options" hidden><button type="button" id="open-case" data-open="case-dialog">Case file</button><button type="button" id="open-cases" data-open="cases-dialog">Other cases</button><button type="button" id="open-how" data-open="how-dialog">How it works</button></nav></header>
   <div class="desk-floor">
+  <div class="playfield">
   <div class="office-frame">
   <div id="office-stage" class="world" data-state="idle" role="img" aria-label="Ministry office map">
     <img class="office-art" src="/assets/ministry.svg" width="960" height="560" alt="">
@@ -55,6 +56,18 @@
   </div>
   <button type="button" id="old-cabinet" aria-label="Inspect the filing cabinet" title="Inspect the filing cabinet" data-open="archive-dialog"><span aria-hidden="true">✦</span></button>
   </div>
+  <div id="journey-dialogue" class="journey-dialogue">
+    <button id="portrait" type="button" aria-controls="journey-quote" aria-pressed="false">
+      <svg viewBox="-20 -54 40 40" shape-rendering="crispEdges" aria-hidden="true"><use href="#clerk-sprite"/></svg>
+      <span class="portrait-caption" aria-hidden="true"></span>
+    </button>
+    <div role="status" aria-live="polite" aria-atomic="true">
+      <p id="journey-speaker" class="journey-speaker"></p>
+      <p id="journey-quote" class="journey-quote"></p>
+      <span id="queue-status" class="visually-hidden"></span>
+    </div>
+  </div>
+  </div>
   <span id="file-location" class="visually-hidden" role="status"></span>
   <div class="paper-position">
     <section id="application-paper" class="document" data-stage="arrival" aria-labelledby="application-heading">
@@ -68,7 +81,6 @@
       <p id="tick-cost" class="tick-cost" hidden></p>
       <p id="completion-record" class="record-line" hidden>COMPLETION RECORDED</p>
       <div id="journey-theatre" class="journey-theatre" aria-hidden="true" hidden></div>
-      <div id="journey-dialogue" class="journey-dialogue" role="status" aria-live="polite" aria-atomic="true"><p id="journey-speaker" class="journey-speaker">Margaret · Reception</p><p id="journey-quote" class="journey-quote">The National Completion Act of 1987 forbids ticking your own box.</p><span id="queue-status" class="visually-hidden"></span></div>
       <p id="deadline" class="fine"></p><p id="selected-scenario" class="fine"></p>
       <div id="paper-actions" class="document-actions">
         <form id="application-form"><button type="submit" id="request" class="primary-action" disabled>Mark as done</button></form>
@@ -83,7 +95,6 @@
     </section>
   </div>
   </div>
-  <footer class="stage-footer"><span>One checkbox. An entire ministry.</span><button class="how-link" type="button" data-open="how-dialog">How it works <span id="proof-progress"></span></button></footer>
 </main>
 <dialog id="archive-dialog" aria-labelledby="archive-heading">
   <header class="dialog-header"><h2 id="archive-heading">Cabinet 01</h2><button type="button" data-close>Close</button></header>

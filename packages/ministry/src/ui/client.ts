@@ -222,6 +222,7 @@ function command(action: string) {
     });
 }
 element("try-tick").addEventListener("click", () => {
+  element("portrait").setAttribute("aria-pressed", "false");
   text("journey-quote", "Absolutely not. That’s how the Incident of 1987 started. Use the form.");
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
     element("goal").animate(

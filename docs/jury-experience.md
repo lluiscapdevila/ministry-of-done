@@ -73,3 +73,17 @@ release package. The separate Docker image gate was not run.
 
 The SDK still warns about the existing `optimizeParallelism: false` in
 `journey.ts`. Changing native race behavior is outside this UI change.
+
+## Office and dialogue follow-up
+
+The header now holds the proof count. At 1360 × 768 the office grew from
+roughly 783 to 944 pixels wide. The paper shrank to 340 pixels. The two
+handoff lines use 24-pixel text at that size and a 16-pixel minimum on phones.
+The optional portrait conversation follows [ADR 0017](decisions/0017-office-dialogue.md).
+
+Local Chromium checks exercised the portrait by keyboard without an application
+write. A repeat poll preserves an aside and a new line replaces it. The visual
+queue regression checks both bubbles fit inside the map without intersecting on
+desktop and mobile. Additional local fixture inspection covered the final
+doorway at widths from 320 to 1440 pixels. Short phones can scroll to actions.
+The two-action restart journey still exercised all twelve primitives.

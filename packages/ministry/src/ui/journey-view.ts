@@ -1,7 +1,9 @@
 import { element, list, node, text } from "./dom.js";
 import type { Dossier } from "./dossier-contracts.js";
+import { fileRoom, stations } from "./game-model.js";
 import type { StampQueue, TicketState } from "./journey-contracts.js";
 import { type Beat, parallelNote, proofState } from "./journey-model.js";
+import type { RoomId } from "./primitives.js";
 
 function slip(label: string, value: string, urgent = false) {
   const paper = node("div", label, `journey-slip${urgent ? " urgent" : ""}`);
@@ -145,6 +147,35 @@ function renderQueue(id: string, q: StampQueue, confirmed: boolean) {
     .map((job) => `${names[job]} ${labels[q[job]]}`);
   text("queue-status", status.length ? `${status.join(", ")}. ${note}` : "");
 }
+const asides: Record<RoomId, string> = {
+  intake: "I used to tick my own boxes. Then they made me a manager.",
+  review: "Bernard charges by the minute. We pay him to round up.",
+  queue: "Take a number. The machine is in the queue for repairs.",
+  registry: "I filed a complaint about this cabinet. It’s in here somewhere.",
+  approval: "My signature was rejected once. Apparently I’d signed in the wrong blue.",
+  clerks: "I wrote a shorter explanation. It needed a longer explanation.",
+};
+
+// A new line ends the aside. Repeated reads of the same line leave the player in control.
+function showDialogue(view: Dossier | undefined, beat: Beat) {
+  const panel = element("journey-dialogue");
+  const key = JSON.stringify([view?.application.id, beat.speaker, beat.quote]);
+  if (panel.dataset.line === key) return;
+  panel.dataset.line = key;
+  const room =
+    beat.visual === "done" ? "intake" : fileRoom(view?.application, view?.journey?.scene);
+  const portrait = element<HTMLButtonElement>("portrait");
+  portrait.style.color = stations[room].coat;
+  portrait.style.setProperty("--skin", stations[room].skin);
+  portrait.setAttribute("aria-label", `Talk to ${beat.speaker}`);
+  text("journey-speaker", beat.speaker);
+  function reply(aside: boolean) {
+    portrait.setAttribute("aria-pressed", String(aside));
+    text("journey-quote", aside ? asides[room] : beat.quote);
+  }
+  reply(false);
+  portrait.onclick = () => reply(portrait.getAttribute("aria-pressed") !== "true");
+}
 export function renderJourneyBeat(
   view: Dossier | undefined,
   hasApplication: boolean,
@@ -157,9 +188,11 @@ export function renderJourneyBeat(
   const visible = !!beat && (!hasApplication || !!view?.journey);
   element("journey-dialogue").hidden = !visible;
   element("journey-theatre").hidden = !visible;
-  if (!visible || !beat) return;
-  text("journey-speaker", beat.speaker);
-  text("journey-quote", beat.quote);
+  if (!visible || !beat) {
+    delete element("journey-dialogue").dataset.line;
+    return;
+  }
+  showDialogue(view, beat);
   const simple = ["goal", "reflection", "done", "redundancy"].includes(beat.visual);
   element("journey-theatre").hidden = simple;
   element("journey-theatre").dataset.scene = beat.visual;

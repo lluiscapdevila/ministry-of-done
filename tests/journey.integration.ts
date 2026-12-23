@@ -151,6 +151,10 @@ async function queueFrames(h: P4Harness) {
   assert.equal(await highlighted.textContent(), "Stamp & permit office");
   assert.equal(await page.locator("#case-marker").isVisible(), true);
   assert.equal(await page.locator("#office-stage button").count(), 0);
+  const office = await page.locator("#office-stage").boundingBox();
+  const paper = await page.locator("#application-paper").boundingBox();
+  assert.ok(office && paper && office.width > 2.5 * paper.width);
+  assert.equal(await page.locator(".playfield #journey-dialogue").isVisible(), true);
   await capture("waiting");
   await page.focus("#withdraw");
   const original = await page.locator("#ticket-routine").elementHandle();
@@ -197,6 +201,28 @@ async function queueFrames(h: P4Harness) {
   await receiver.waitFor();
   assert.equal(await sender.textContent(), "Minister cut in.");
   assert.equal(await receiver.textContent(), "He IS the line.");
+  const readableExchange = () =>
+    page.locator("#clerk-talk").evaluate((el) => {
+      const [first, second] = Array.from(el.children, (line) => line.getBoundingClientRect());
+      const stage = el.parentElement?.getBoundingClientRect();
+      if (!first || !second || !stage) return false;
+      return (
+        Array.from(el.children).every((line) => {
+          const rect = line.getBoundingClientRect();
+          return (
+            Number.parseFloat(getComputedStyle(line).fontSize) >= 16 &&
+            rect.left >= stage.left &&
+            rect.right <= stage.right &&
+            rect.top >= stage.top &&
+            rect.bottom <= stage.bottom
+          );
+        }) &&
+        (first.right <= second.left || second.right <= first.left || first.bottom <= second.top)
+      );
+    });
+  assert.ok(await readableExchange());
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.ok(await readableExchange());
   const delivery = await folder.evaluateHandle((el) => el.getAnimations()[0]);
   await page.waitForResponse((r) => r.url().endsWith(path));
   assert.equal(await folder.evaluate((el, trip) => el.getAnimations()[0] === trip, delivery), true);
@@ -209,7 +235,6 @@ async function queueFrames(h: P4Harness) {
     await page.locator("#case-marker").evaluate((el) => getComputedStyle(el).opacity),
     "1",
   );
-  await page.setViewportSize({ width: 390, height: 844 });
   // A slow poll jumps straight to the last snapshot. No intermediate client step is required.
   Object.assign(queue, defaultJourneyScenario.expected.queue);
   const concurrency = view.journey.proofs.find((p) => p.id === "concurrency");
@@ -250,9 +275,15 @@ async function queueFrames(h: P4Harness) {
     }),
   );
   await capture("mobile");
+  const portrait = page.locator("#portrait");
+  await portrait.press("Enter");
+  await page.waitForResponse((r) => r.url().endsWith(path));
+  assert.equal(await portrait.getAttribute("aria-pressed"), "true");
+  assert.match((await page.locator("#journey-quote").textContent()) ?? "", /queue for repairs/);
   queue.lead = "routine";
   await page.waitForSelector('[data-lead="routine"]');
   assert.equal(await ministerFirst(), false);
+  assert.equal(await portrait.getAttribute("aria-pressed"), "false");
   assert.match((await page.locator("#journey-quote").textContent()) ?? "", /A2 went before/);
   await page.locator(".how-link").click();
   assert.equal(await page.locator(".primitive-card").count(), 12);

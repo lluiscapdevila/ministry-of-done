@@ -47,7 +47,7 @@ function officeMotion() {
   const stage = element("office-stage");
   const folder = element("travel-folder");
   const talk = element("clerk-talk");
-  const duration = 4400;
+  const duration = 5600;
   stage.style.setProperty("--trip", `${duration}ms`);
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let previous: { id: string; room: RoomId } | undefined;

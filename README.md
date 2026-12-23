@@ -10,7 +10,7 @@ You want to tick a box. Legal hires a consultant who disconnects twice. A minist
 
 ## Two things you have to do
 
-1. Choose **Mark as done**. Follow the green **FILE HERE** sign as clerks pass the file from desk to desk.
+1. Choose **Mark as done**. Follow the green **FILE HERE** sign as clerks pass the file from desk to desk. Tap a portrait for a bit of office gossip.
 2. Choose **Sign approval** when the paper arrives. Your signature cancels a reminder. The Ministry observes a mandatory period of reflection before ticking the box.
 
 Open **How it works** at any point. Choose a primitive to see the receipt and source links beneath its card. Expand **Run IDs and verification** for the native run IDs and local command. If the signature becomes available while you’re reading, **Return to sign** takes you back to the form.

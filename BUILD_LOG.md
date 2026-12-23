@@ -381,3 +381,9 @@
 - Aggregate `pnpm check` passed with 212 tests, zero skipped and 11 compatibility scenarios. Reran lint after temporary workers were cleaned up. No lint warnings.
 - The restart journey recorded 12/12 across 17 distinct local runs and one tick. Verified all disclosures, session recovery, five visitors, local Connect, restore and release package.
 - [Evidence and limits](docs/jury-experience.md#local-acceptance) include the existing SDK deprecation warning. Docker, Cloud and deployment were outside this run.
+
+## Office and dialogue follow-up
+
+- Made the map the main view, moved the conversation below it and added optional clerk asides. Enlarged and repositioned handoff bubbles without delaying commands or changing workflow sleeps.
+- Lint, type check, import boundaries, 74 unit tests, guided desk, visual queue and the 12/12 local restart journey passed. No complexity hotspots above 15. [Local observations](docs/jury-experience.md#office-and-dialogue-follow-up).
+- Focused validation only. The full aggregate, image and Cloud gates were not rerun for this presentation change.
