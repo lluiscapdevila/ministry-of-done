@@ -1,0 +1,32 @@
+name: Bug report
+description: Report a problem with the game, workflow evidence or local setup.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report will be public. Remove personal data, file IDs, cookies and keys.
+        [Report security issues privately](https://github.com/lluiscapdevila/ministry-of-done/security/advisories/new).
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Where did this happen?
+      options:
+        - Hosted game
+        - Local game
+        - Setup or tests
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce it?
+      description: Include the scenario and the last action you took. Mention your browser or local tool versions if relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What happened and what did you expect?
+      description: For a missing proof, include the primitive name from How it works.
+    validations:
+      required: true
