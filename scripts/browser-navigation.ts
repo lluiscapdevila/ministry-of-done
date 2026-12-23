@@ -19,5 +19,9 @@ export async function closePanel(page: Page, returnTo: "menu-toggle" | "collect"
 export async function chooseScenario(page: Page, scenario: string) {
   await openPanel(page, "cases");
   await page.locator("#scenario").selectOption(scenario);
-  await closePanel(page);
+}
+
+export async function startScenario(page: Page, scenario: string) {
+  await chooseScenario(page, scenario);
+  await page.locator("#start-case").click();
 }

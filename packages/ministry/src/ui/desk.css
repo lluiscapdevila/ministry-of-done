@@ -3,7 +3,7 @@
     16px / 1.5 system-ui,
     sans-serif;
   color-scheme: light;
-  --office: #303943;
+  --office: #202c3d;
   --paper: #fff9e9;
   --edge: #d8cfb9;
   --ink: #2a3036;
@@ -91,10 +91,10 @@ p {
   position: relative;
   isolation: isolate;
   display: grid;
-  grid-template-rows: 78px 1fr 54px;
+  grid-template-rows: 64px 1fr;
   min-height: 100svh;
   overflow: hidden;
-  background: var(--office);
+  background: radial-gradient(ellipse at 42% 42%, #364761, var(--office) 75%);
 }
 .app-header {
   position: relative;
@@ -154,12 +154,20 @@ p {
   background: #e9e2d2;
 }
 .desk-floor {
+  --side: clamp(310px, 25vw, 368px);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(384px, 35vw, 460px);
+  grid-template-columns: minmax(0, 1fr) var(--side);
+  gap: 24px;
   align-items: center;
-  gap: clamp(26px, 3vw, 54px);
-  width: min(1470px, calc(100% - 76px));
-  margin: 20px auto;
+  width: min(
+    1680px,
+    calc(100% - 52px),
+    calc(max(600px, (100svh - 202px) * 12 / 7) + var(--side) + 24px)
+  );
+  margin: 8px auto 22px;
+}
+.playfield {
+  min-width: 0;
 }
 .world {
   position: relative;
@@ -200,18 +208,18 @@ p {
   position: absolute;
   bottom: 58%;
   left: calc(var(--meeting) + 1cqw);
-  max-width: 30%;
-  padding: 0.35em 0.6em;
+  max-width: 31%;
+  padding: 0.42em 0.72em;
   font:
-    750 clamp(10px, 2.15cqw, 18px) / 1.15 system-ui,
+    800 clamp(16px, 2.55cqw, 27px) / 1.18 system-ui,
     sans-serif;
   text-align: center;
   text-wrap: balance;
   color: var(--ink);
   background: var(--paper);
   border: 2px solid;
-  border-radius: 0.4em;
-  box-shadow: 0 3px 0 var(--shadow);
+  border-radius: 0.48em;
+  box-shadow: 0 0.17em 0 #142139;
   visibility: hidden;
   --tail: 3.2cqw;
   --cue: 0.23;
@@ -230,18 +238,75 @@ p {
 }
 #receiver-line {
   background: #d7ffe0;
-  --cue: 0.37;
+  --cue: 0.33;
 }
-#clerk-talk[data-sender="left"] #sender-line,
-#clerk-talk[data-sender="right"] #receiver-line {
+/* Both tails follow the clerks, who meet 40 sprite units either side of the file. */
+:where(#clerk-talk[data-sender="left"]) #sender-line,
+:where(#clerk-talk[data-sender="right"]) #receiver-line {
   left: auto;
   right: calc(100% - var(--meeting) + 1cqw);
   --tail: calc(100% - 3.2cqw);
 }
+/* At the last doorway there is no space to the right of the file. */
+.world[data-handoff="clerks"] #receiver-line {
+  left: auto;
+  right: 2%;
+  --tail: calc(100% - 11cqw);
+  top: 58%;
+  bottom: auto;
+}
+.world[data-handoff="clerks"] #receiver-line::after {
+  top: 0;
+  transform: translate(-50%, -55%) rotate(225deg);
+}
+@container (max-width: 600px) {
+  #travel-folder path {
+    scale: 1.25;
+  }
+  #clerk-talk {
+    --offset: 4.2cqw;
+  }
+  #clerk-talk[data-sender="right"] {
+    --offset: -4.2cqw;
+  }
+  #clerk-talk .clerk-line {
+    width: max-content;
+    max-width: 60%;
+    padding: 0.32em 0.55em;
+  }
+  #clerk-talk :is(#sender-line, #receiver-line) {
+    left: var(--meeting);
+    right: auto;
+    translate: -50% 0;
+    --tail: calc(50% - var(--offset));
+  }
+  #clerk-talk #receiver-line {
+    top: 58%;
+    bottom: auto;
+    --tail: calc(50% + var(--offset));
+  }
+  #clerk-talk #receiver-line::after {
+    top: 0;
+    transform: translate(-50%, -55%) rotate(225deg);
+  }
+  .world[data-handoff="clerks"] #clerk-talk :is(#sender-line, #receiver-line) {
+    left: auto;
+    right: 2%;
+    translate: none;
+    --tail: calc(100% - 11cqw);
+  }
+  .world[data-handoff="clerks"] #clerk-talk #sender-line {
+    --tail: calc(100% - 19cqw);
+  }
+  .next-visitor.clerk-line {
+    font-size: 12px;
+    padding: 2px 5px;
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
   /* Stagger the reply, then clear both lines when the clerks turn for home. */
-  .world[data-handoff] .clerk-line {
-    animation: speak calc(var(--trip) * (0.76 - var(--cue))) calc(var(--trip) * var(--cue)) both;
+  .world[data-handoff] #clerk-talk .clerk-line {
+    animation: speak calc(var(--trip) * (0.79 - var(--cue))) calc(var(--trip) * var(--cue)) both;
   }
   @keyframes speak {
     0%,
@@ -333,7 +398,7 @@ p {
   color: var(--ink);
   box-shadow: 1px 2px 0 var(--shadow);
 }
-.world:not([data-state="idle"]) .map-department:not(.file-here) {
+.world:not([data-state="idle"], [data-state="completed"]) .map-department:not(.file-here) {
   background: #19263535;
 }
 .map-department.file-here {
@@ -361,8 +426,7 @@ p {
 }
 .document {
   position: relative;
-  min-height: 578px;
-  padding: 28px 34px 22px;
+  padding: 20px;
   background: var(--paper);
   box-shadow: 0 20px 50px var(--shadow);
   display: flex;
@@ -397,11 +461,11 @@ p {
   text-transform: uppercase;
 }
 .document-header span:first-child {
-  max-width: 190px;
+  max-width: 240px;
 }
 .document h1 {
   font:
-    36px / 1.08 Georgia,
+    30px / 1.08 Georgia,
     serif;
   letter-spacing: -0.045em;
 }
@@ -411,12 +475,13 @@ p {
   margin: 12px 0 0;
 }
 .goal {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 18px;
-  min-height: 138px;
-  padding: 26px 0;
+  min-height: 104px;
+  padding: 18px 0;
 }
 .goal input {
   margin: 0;
@@ -449,7 +514,7 @@ p {
 }
 .document-actions {
   margin-top: auto;
-  min-height: 97px;
+  min-height: 0;
   position: relative;
   z-index: 1;
 }
@@ -575,21 +640,6 @@ p {
 #notice,
 .dialog-notice {
   color: #803a2c;
-}
-.stage-footer {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  padding: 0 34px;
-  font:
-    11px / 1.5 ui-monospace,
-    monospace;
-  color: #bdc5c6;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 .case-marker {
   position: absolute;
@@ -781,6 +831,7 @@ dd {
 }
 .primitive-board {
   display: grid;
+  grid-auto-flow: row dense;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
@@ -827,15 +878,15 @@ dd {
 .implemented {
   grid-column: 2;
   justify-self: start;
-  background: #e3edde;
-  color: var(--green);
+  background: #e4e6e5;
+  color: var(--ink);
   padding: 2px 5px;
   font-size: 0.7rem;
 }
 .primitive-card.room-related {
   background: #eff2e7;
 }
-.primitive-card[aria-pressed="true"] {
+.primitive-card[aria-expanded="true"] {
   border-color: var(--green);
   box-shadow: 0 0 0 1px var(--green);
 }
@@ -990,10 +1041,6 @@ pre {
   .document-header {
     font-size: 10px;
   }
-  .stage-footer {
-    padding: 0 22px;
-    font-size: 10px;
-  }
   .floor {
     display: none;
   }
@@ -1128,7 +1175,12 @@ pre {
   text-align: center;
   max-width: 225px;
 }
-.journey-stamp.red {
+.record-line.denied {
+  align-self: center;
+  padding: 4px 10px;
+  border: 2px solid;
+  transform: rotate(-3deg);
+  text-transform: uppercase;
   border-color: #954c43;
   color: #954c43;
 }
@@ -1348,35 +1400,71 @@ pre {
       opacity 150ms ease;
   }
 }
+/* The portrait and current line share the office's frame. */
 .journey-dialogue {
-  min-height: 89px;
-  margin: 5px 0 15px;
-  padding-top: 13px;
-  border-top: 1px solid var(--edge);
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 12px 18px;
+  min-height: 108px;
+  background: #172235;
+  color: #fff9e9;
+  border: 3px solid #53617a;
+  border-top: 0;
+  box-shadow: 0 5px 0 #111b2b;
+}
+#portrait {
+  position: relative;
+  flex: 0 0 76px;
+  padding: 0;
+  background: #ffdf91;
+  border: 2px solid #fff3cc;
+  box-shadow: 0 0 0 3px #0f1827;
+  border-radius: 2px;
+}
+#portrait svg {
+  display: block;
+  width: 100%;
+  --rest: 1;
+}
+.portrait-caption {
+  position: absolute;
+  bottom: -5px;
+  right: -8px;
+  font:
+    800 11px / 1.3 ui-monospace,
+    monospace;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border: 2px solid #131f32;
+  color: #152036;
+  background: #9affba;
+}
+.portrait-caption::before {
+  content: "Talk";
+}
+#portrait[aria-pressed="true"] .portrait-caption::before {
+  content: "Back";
+}
+#portrait:is(:focus-visible, :hover, [aria-pressed="true"]) {
+  outline: 3px solid #9affba;
+  outline-offset: 2px;
 }
 .journey-speaker {
-  margin: 0 0 7px;
+  margin: 0 0 4px;
   font:
-    11px / 1.4 ui-monospace,
+    800 14px / 1.25 ui-monospace,
     monospace;
-  color: var(--muted);
+  color: #ffda88;
+  letter-spacing: 0.065em;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
 }
 .journey-quote {
   margin: 0;
   font:
-    19px / 1.35 Georgia,
-    serif;
-}
-.how-link {
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  padding: 8px 0;
+    550 clamp(18px, 1.55vw, 24px) / 1.32 system-ui,
+    sans-serif;
+  text-wrap: pretty;
 }
 .primitive[data-exercised="true"] {
   border-color: var(--green);
@@ -1527,7 +1615,7 @@ pre {
   .journey-theatre[data-scene="inquiries"] .questions span {
     animation: fold-slips 380ms ease-out forwards;
   }
-  .journey-theatre[data-scene="redundancy"] .journey-stamp {
+  .record-line.denied {
     animation: refusal 420ms ease-out;
   }
   .journey-theatre[data-scene="copies"] .journey-slip:first-child {
@@ -1587,14 +1675,14 @@ pre {
 
 @media (max-width: 880px) {
   .ministry-screen {
-    grid-template-rows: 60px 1fr 48px;
+    grid-template-rows: 60px 1fr;
     min-height: 100svh;
   }
   .desk-floor {
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
     gap: 18px;
-    width: min(520px, calc(100% - 32px));
+    width: min(680px, calc(100% - 16px));
     margin: 6px auto 16px;
   }
   .paper-position {
@@ -1623,11 +1711,6 @@ pre {
     min-height: 96px;
     padding: 12px 0;
   }
-  .journey-dialogue {
-    min-height: 0;
-    margin: 6px 0 10px;
-    padding-top: 9px;
-  }
   .journey-theatre {
     min-height: 0;
     padding: 12px 0;
@@ -1644,5 +1727,648 @@ pre {
   }
   .paper-footer {
     margin-top: 12px;
+  }
+}
+#paper-journey {
+  display: flex;
+  gap: 4px;
+  padding: 0;
+  margin: 0 0 16px;
+  list-style: none;
+  font:
+    600 11px / 1.5 system-ui,
+    sans-serif;
+  text-align: center;
+  color: var(--muted);
+}
+#paper-journey li {
+  flex: 1;
+  border-top: 3px solid var(--edge);
+  padding-top: 3px;
+}
+#paper-journey .current {
+  color: var(--ink);
+  border-color: currentColor;
+}
+#paper-journey .reached,
+#paper-journey li:last-child.current {
+  color: var(--green);
+  border-color: currentColor;
+}
+.document-header {
+  margin-bottom: 10px;
+}
+.return-sign {
+  background: var(--green);
+  color: white;
+  margin-left: auto;
+}
+.how-link {
+  margin-left: auto;
+  background: transparent;
+  color: var(--paper);
+  border: none;
+  font:
+    600 14px / 1.4 system-ui,
+    sans-serif;
+  padding: 4px 10px;
+}
+.how-link:hover {
+  text-decoration: underline;
+}
+#proof-progress {
+  display: inline-block;
+  margin-left: 6px;
+  border: 1px solid #ffffff50;
+  padding: 4px 9px;
+  border-radius: 4px;
+}
+#proof-progress.complete {
+  background: #9affba;
+  color: #103c2b;
+}
+#proof-progress.complete::before {
+  content: "✓ ";
+}
+@media (max-width: 640px) {
+  .how-link {
+    font-size: 12px;
+    line-height: 1.15;
+  }
+  .how-link #proof-progress {
+    display: block;
+    padding: 2px 6px;
+    font-size: 11px;
+    margin: 3px 0 0;
+  }
+  .identity {
+    gap: 6px;
+  }
+  .identity .wordmark {
+    max-width: 84px;
+    font-size: 10px;
+  }
+  .ministry-screen .app-header {
+    padding: 0 10px;
+    gap: 4px;
+  }
+  .dialog-header {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .dialog-header button {
+    padding: 6px 8px;
+    font-size: 14px;
+  }
+  .dialog-header h2 {
+    font-size: 18px;
+  }
+}
+#try-tick {
+  position: absolute;
+  width: 150px;
+  height: 62px;
+  background: transparent;
+  border: 0;
+}
+#try-tick:hover {
+  outline: 1px dashed var(--muted);
+}
+.tick-cost {
+  text-align: center;
+  font:
+    600 13px / 1.55 ui-monospace,
+    monospace;
+  color: var(--ink);
+  text-wrap: balance;
+  margin: 0 auto 12px;
+}
+.document[data-stage="completion"] .goal {
+  min-height: 84px;
+  padding: 16px 0;
+}
+#completion-record {
+  margin-bottom: 10px;
+}
+#certificate {
+  margin-bottom: 24px;
+}
+#print-certificate {
+  background: var(--green);
+  color: white;
+}
+.office-frame {
+  position: relative;
+  min-width: 0;
+}
+#old-cabinet {
+  position: absolute;
+  left: 27%;
+  top: 15%;
+  translate: -50% -50%;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #ffe686;
+  font: bold 22px / 1 system-ui;
+  text-shadow:
+    0 1px 2px #312713,
+    0 0 3px #312713;
+}
+#old-cabinet:is(:hover, :focus-visible) span {
+  display: block;
+  scale: 1.35;
+}
+#archive-dialog {
+  width: min(410px, calc(100% - 32px));
+}
+#archive-dialog p:not(.fine) {
+  font:
+    21px / 1.35 Georgia,
+    serif;
+}
+/* Only the trophy survives the Ministry's five-second joy permit. */
+.tick-award {
+  display: none;
+  position: absolute;
+  top: 50%;
+  left: 54%;
+  translate: -50% -50%;
+  align-items: center;
+  padding: 0 1.8cqw 0 0;
+  background: #17283e;
+  color: #ffe589;
+  border: max(1px, 0.3cqw) solid #ffc04a;
+  box-shadow:
+    0 0 0 0.3cqw #142339,
+    0 0.65cqw 0 #14233988;
+  white-space: nowrap;
+  text-align: center;
+}
+.world[data-state="completed"] .tick-award {
+  display: grid;
+}
+.tick-award .trophy {
+  grid-column: 1;
+  grid-row: 1 / 3;
+  width: 7cqw;
+  margin: -1cqw 0.8cqw;
+}
+.tick-award strong {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  font:
+    900 max(10px, 2.4cqw) / 1.1 system-ui,
+    sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.tick-award .joy-permit {
+  grid-column: 2;
+  display: none;
+  color: var(--paper);
+  font:
+    700 max(9px, 1.85cqw) / 1.2 ui-monospace,
+    monospace;
+}
+#paper-shower {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+#paper-shower div,
+#paper-shower i {
+  position: absolute;
+}
+#paper-shower i {
+  width: max(3px, 1cqw);
+  height: max(5px, 1.5cqw);
+  box-shadow: 0 1px 0 #14233966;
+  background: #ffce37;
+}
+#paper-shower i:nth-child(even) {
+  rotate: 65deg;
+}
+#paper-shower i:nth-child(3n) {
+  rotate: -25deg;
+  background: #79ffcb;
+}
+#paper-shower i:nth-child(3n + 2) {
+  background: #ff7869;
+}
+#paper-shower i:nth-child(4n + 2) {
+  width: 2.6cqw;
+  height: 3.2cqw;
+  border: 0.25cqw solid #fff9e9;
+  outline: 1px solid #14233980;
+  background: linear-gradient(
+      #263b55 12%,
+      transparent 12% 25%,
+      #c1bba8 25% 35%,
+      transparent 35% 48%,
+      #c1bba8 48% 58%,
+      transparent 58%
+    )
+    #fff9e9;
+}
+#paper-shower i:nth-child(4n + 2)::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 45%;
+  height: 34%;
+  background: #ce4135;
+  rotate: -12deg;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .world[data-celebrating] #paper-shower {
+    animation: joy-permit 5s linear;
+  }
+  .world[data-celebrating] #paper-shower i {
+    animation: paperwork 2s linear 2 both;
+  }
+  .world[data-celebrating] #staff > :not(.walking) .uniform {
+    animation: cheer 600ms var(--cheer) steps(4) 6;
+  }
+  .world[data-celebrating] #staff > :not(.walking) .sleeve {
+    transform-origin: 10px -23px;
+    animation: wave 600ms var(--cheer) steps(3) 6;
+  }
+  .world[data-celebrating] .map-department::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    animation: lights 1.4s var(--cheer) ease-out 3;
+  }
+  .world[data-celebrating] .tick-award {
+    left: 34%;
+    padding: 0.65cqw 2cqw 0.65cqw 0;
+    animation: bestow 600ms 350ms backwards;
+  }
+  .world[data-celebrating] .tick-award .trophy {
+    width: 12cqw;
+    margin: -3cqw 1cqw;
+  }
+  .world[data-celebrating] .tick-award strong {
+    grid-row: 1;
+    font-size: max(11px, 3.35cqw);
+  }
+  .world[data-celebrating] .tick-award .joy-permit {
+    display: block;
+  }
+  @container (width < 380px) {
+    .world[data-celebrating] .tick-award .joy-permit {
+      font-size: 8px;
+    }
+  }
+  @keyframes joy-permit {
+    0%,
+    90% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes paperwork {
+    0% {
+      opacity: 0;
+      translate: 0 0;
+      animation-timing-function: ease-out;
+    }
+    6% {
+      opacity: 1;
+    }
+    34% {
+      translate: calc(var(--drift) * 0.4) var(--rise);
+      animation-timing-function: ease-in;
+    }
+    88% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      translate: var(--drift) 42cqw;
+      transform: rotate(540deg) rotateY(360deg);
+    }
+  }
+  @keyframes cheer {
+    12%,
+    88% {
+      translate: 0 2px;
+    }
+    45%,
+    55% {
+      translate: 0 -17px;
+    }
+  }
+  @keyframes wave {
+    40%,
+    60% {
+      transform: rotate(-130deg);
+    }
+  }
+  @keyframes lights {
+    35% {
+      box-shadow:
+        inset 0 0 0 0.45cqw #ffe47a,
+        inset 0 0 4cqw #ffc347;
+    }
+  }
+  @keyframes bestow {
+    0% {
+      transform: translateY(-9cqw) scale(0.5) rotate(-8deg);
+      opacity: 0;
+    }
+    55% {
+      transform: translateY(0.6cqw) scale(1.05, 0.9);
+    }
+    78% {
+      transform: translateY(-0.5cqw) scale(0.98, 1.05);
+    }
+    100% {
+      transform: none;
+    }
+  }
+}
+.world[data-state="completed"]:not([data-handoff], [data-celebrating]) .next-visitor {
+  visibility: visible;
+  left: 13%;
+  bottom: 42%;
+  --tail: 50%;
+  background: #d7ffe0;
+}
+.next-visitor::after {
+  top: 0;
+  transform: translate(-50%, -55%) rotate(225deg);
+}
+.signature-line:not(:empty) {
+  color: #265487;
+  font-family: "Snell Roundhand", "Segoe Script", cursive;
+  font-style: italic;
+}
+.notice-printer.retracted {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .signature-line:not(:empty) {
+    animation: write-name 650ms ease-out;
+  }
+  .document[data-stage="signature"] .stamps .approved {
+    animation: refusal 250ms ease-out backwards;
+  }
+  .document[data-stage="signature"] .approved:nth-child(2) {
+    animation-delay: 120ms;
+  }
+  .document[data-stage="signature"] .approved:nth-child(3) {
+    animation-delay: 240ms;
+  }
+  .goal input:checked::after {
+    animation: refusal 380ms ease-out;
+  }
+  @keyframes write-name {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+}
+@media (max-width: 640px) {
+  .document .document-header,
+  .document .paper-footer {
+    display: none;
+  }
+  .paper-position .document {
+    padding: 14px 20px;
+  }
+  #paper-journey {
+    margin-bottom: 10px;
+  }
+  .document[data-stage="completion"] .goal {
+    min-height: 68px;
+    padding: 10px 0;
+  }
+  .tick-cost {
+    max-width: 225px;
+    text-wrap: pretty;
+    font-size: 12px;
+  }
+  .desk-floor {
+    gap: 14px;
+    margin: 0 auto 10px;
+  }
+  .document .stamps {
+    padding: 10px 0;
+  }
+  .document .secondary-action {
+    margin-top: 5px;
+  }
+  .document[data-stage="signature"] .signature-caption {
+    margin-bottom: 0;
+  }
+  .document[data-stage="signature"] .signature-line {
+    height: 29px;
+  }
+  .document[data-stage="signature"] #deadline {
+    margin: 3px 0 7px;
+  }
+  .journey-dialogue {
+    gap: 14px;
+    padding: 10px 12px;
+    min-height: 106px;
+  }
+  #portrait {
+    flex-basis: 52px;
+  }
+  .portrait-caption {
+    font-size: 10px;
+  }
+  .journey-speaker {
+    font-size: 12px;
+  }
+  .journey-quote {
+    font-size: 16px;
+    line-height: 1.28;
+  }
+}
+#how-dialog {
+  scroll-padding-top: 82px;
+}
+.primitive-card[data-proof="Pending"] .implemented {
+  background: #fee4b1;
+  color: #62430a;
+}
+.primitive-card[data-proof="Unavailable"] .implemented {
+  background: #f9dfda;
+  color: #802e26;
+}
+.primitive-card[data-proof="Exercised"] .implemented {
+  background: #d7f0dc;
+  color: #184d2b;
+}
+#room-inspector {
+  grid-column: 1 / -1;
+  min-width: 0;
+  padding: 14px 18px;
+  background: #f1eddd;
+  border-left: 4px solid var(--green);
+  overflow-wrap: anywhere;
+}
+#room-title {
+  margin: 3px 0;
+}
+#room-observation {
+  font:
+    600 14px / 1.45 system-ui,
+    sans-serif;
+}
+#room-source {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 18px;
+}
+#room-source a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #245840;
+  font:
+    600 13px / 1.45 ui-monospace,
+    monospace;
+  text-underline-offset: 3px;
+}
+#room-code summary {
+  font-size: 14px;
+}
+@media (max-width: 640px) {
+  #how-dialog {
+    scroll-padding-top: 106px;
+  }
+  #room-inspector {
+    padding: 10px;
+  }
+  .primitive-card code {
+    font-size: 12px;
+  }
+  .primitive-card .implemented {
+    font-size: 12px;
+  }
+}
+
+/* The same mint as the file, with an amber summons after 15 seconds. */
+#sign:focus-visible,
+.return-sign:focus-visible {
+  outline-offset: 8px;
+}
+#sign:enabled {
+  background: #75ff9d;
+  color: #103c2b;
+  border: 2px solid currentColor;
+  box-shadow: 0 4px 0 #103c2b;
+  font:
+    800 18px / 1.3 system-ui,
+    sans-serif;
+}
+#sign svg {
+  vertical-align: middle;
+  margin-right: 6px;
+}
+#signature-nudge {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  white-space: nowrap;
+}
+.summons {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 16px 6px 8px;
+  border: 3px solid #172235;
+  background: #ffdf91;
+  color: #172235;
+  box-shadow: 0 4px 0 #172235;
+  font:
+    800 clamp(16px, 1.5vw, 24px) / 1.2 system-ui,
+    sans-serif;
+}
+#signature-nudge b {
+  display: grid;
+  place-items: center;
+  width: 1.35em;
+  height: 1.35em;
+  background: #9e342b;
+  color: white;
+  font-family: ui-monospace, monospace;
+}
+#signature-nudge i {
+  border: 0.35em solid transparent;
+  border-right: 0;
+  border-left: 0.5em solid;
+}
+body:has(#signature-nudge:not([hidden])) :is(#sign, .return-sign) {
+  box-shadow:
+    0 0 0 4px #ffcd55,
+    0 0 0 6px #172235;
+}
+@media (max-width: 880px) {
+  #signature-nudge i {
+    rotate: 90deg;
+  }
+}
+@media (max-width: 640px) {
+  #signature-nudge b {
+    width: 1.13em;
+    height: 1.13em;
+  }
+  .summons {
+    padding: 1px 8px 1px 4px;
+    gap: 6px;
+    border-width: 2px;
+    box-shadow: 0 2px 0 #172235;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .summons {
+    animation: summons 450ms ease-out;
+  }
+  #signature-nudge b {
+    animation: attention 580ms 3 ease-in-out;
+  }
+  body:has(#signature-nudge:not([hidden])) :is(#sign, .return-sign) {
+    animation: stamp-signal 850ms 3 ease-out;
+  }
+  @keyframes summons {
+    from {
+      scale: 1.16;
+      rotate: -6deg;
+      opacity: 0;
+    }
+    70% {
+      scale: 0.94;
+      rotate: 2deg;
+    }
+  }
+  @keyframes attention {
+    50% {
+      translate: 0 -0.3em;
+    }
+  }
+  @keyframes stamp-signal {
+    50% {
+      box-shadow:
+        0 0 0 5px #ffcd55,
+        0 0 0 11px #ffcd5533;
+    }
   }
 }

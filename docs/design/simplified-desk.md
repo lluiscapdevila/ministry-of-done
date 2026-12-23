@@ -14,7 +14,28 @@ Accepted presentation scope, 2026-12-01. Implements the approved desktop arrival
 | Rejected/withdrawn/expired/failed | Explicit closed outcome, unticked Done and **New application**. |
 | Unconfirmed command | **Retry last request** reuses the saved command ID, including across reload. It is exposed outside dialogs. |
 
-The main screen pairs the paper with a read-only office map. At widths of 880 px and below the map sits above the paper. Its green FILE HERE badge and room outline reflect the current file, independently of any department selected in How it works. The location is announced as text. Reduced motion skips the transition. The menu, detailed explorer and twelve primitive cards remain available without extra steps on the paper.
+The office takes the larger column with the speaker underneath. The paper is a compact action panel. **How it works** and the proof count stay in the header. See [the presentation decision](../decisions/0017-office-dialogue.md). At widths of 880 px and below the map sits above the paper. Its green FILE HERE badge and room outline reflect the current file, independently of any department selected in How it works. The location is announced as text. Reduced motion skips the transition. The menu, detailed explorer and twelve primitive cards remain available without extra steps on the paper.
+
+## Jury refinements
+
+[ADR 0016](../decisions/0016-jury-desk.md) adds the five-stage tracker and
+per-file proof count. The cabinet and trying to tick the empty box are optional
+local interactions. The Ministry’s response never changes the application.
+Only **Start application** inside Other cases uses the selected profile.
+The main button always starts the complete journey, including after rejection.
+When signing becomes available, **Return to sign** closes the current dialog
+and focuses the action. It cannot approve anything.
+
+The green pencil button is the only control that signs. After 15 seconds of
+continuous availability, a silent amber summons appears in the corridor.
+Activating it brings the signature into view and focuses it. The button and
+dialog shortcut pulse briefly unless reduced motion is enabled. The reminder
+stays visible until the action becomes unavailable or the application changes.
+This timer belongs to the current page. It never advances the file or affects
+the workflow’s separate overdue notice.
+
+The certificate leads the completed case file. Its work summary comes from
+saved counts and timestamps. See [local checks and UX details](../jury-experience.md).
 
 ## Secondary views
 

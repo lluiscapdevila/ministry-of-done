@@ -70,6 +70,7 @@ function renderControls() {
   const status = snapshot?.status;
   const terminal = terminalStatus(status);
   const unavailable = requestUnavailable();
+  element("try-tick").hidden = unavailable || !!snapshot;
   requestButton.disabled = unavailable || !!(status && !terminal);
   signButton.disabled =
     unavailable || status !== "awaiting_signature" || !signatureAvailable(dossier);
@@ -77,6 +78,7 @@ function renderControls() {
   withdrawButton.disabled = unavailable || !status || !!terminal;
   inquiryButton.disabled = unavailable || !status;
   selector.disabled = requestButton.disabled;
+  navigation.offerSignature(!signButton.disabled);
   renderActions();
 }
 function requestUnavailable() {
@@ -92,12 +94,8 @@ function renderActions() {
   withdrawButton.hidden = !snapshot || terminalStatus(snapshot.status) || !!pending;
   element<HTMLButtonElement>("start-case").disabled = requestButton.disabled;
   text("request", snapshot ? "New application" : "Mark as done");
-  text(
-    "selected-scenario",
-    ["standard", "ministry-journey-v1"].includes(selector.value)
-      ? ""
-      : profile(selector.value).label,
-  );
+  const active = deskProfiles.find((id) => id === dossier?.scenario);
+  text("selected-scenario", active && active !== deskProfiles[0] ? profile(active).label : "");
   retryButton.hidden = action !== "retry";
   retryButton.disabled = !ready || busy;
   const focused = document.activeElement;
@@ -205,14 +203,17 @@ async function refresh() {
 element<HTMLFormElement>("application-form").addEventListener("submit", (event) => {
   event.preventDefault();
   if (!requestButton.disabled) {
+    const scenario = event.submitter?.id === "start-case" ? selector.value : deskProfiles[0];
     navigation.closeAll();
     void submit({
       path: "/api/applications",
-      body: { commandId: crypto.randomUUID(), scenario: selector.value },
+      body: { commandId: crypto.randomUUID(), scenario },
     });
   }
 });
-selector.addEventListener("change", render);
+element("cases-dialog").addEventListener("close", () => {
+  selector.value = deskProfiles[0];
+});
 function command(action: string) {
   if (selected)
     void submit({
@@ -220,6 +221,15 @@ function command(action: string) {
       body: { commandId: crypto.randomUUID() },
     });
 }
+element("try-tick").addEventListener("click", () => {
+  element("portrait").setAttribute("aria-pressed", "false");
+  text("journey-quote", "Absolutely not. That’s how the Incident of 1987 started. Use the form.");
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+    element("goal").animate(
+      [{ translate: "0" }, { translate: "-5px" }, { translate: "5px" }, { translate: "0" }],
+      180,
+    );
+});
 signButton.addEventListener("click", () => command("signature"));
 withdrawButton.addEventListener("click", () => command("withdrawal"));
 inquiryButton.addEventListener("click", () => command("inquiries"));

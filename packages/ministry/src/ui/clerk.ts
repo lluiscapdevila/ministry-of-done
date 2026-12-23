@@ -23,7 +23,7 @@ export function clerkPanel(
         ? "The clerk could not prepare an explanation. Your completion is unchanged."
         : "The clerk is preparing an explanation of the completed file.");
     evidence.textContent = view
-      ? `Deterministic fixture · ${view.variant} · ${view.attributionFailed ? "Evaluation attribution unavailable" : `${view.acceptedScores} local score acknowledgements · ${view.failedScores} unconfirmed deliveries`} · ${view.rating === null ? "No clarity feedback yet" : `Clarity: ${view.rating}/5`}`
+      ? `Deterministic fixture · ${view.variant} · ${view.attributionFailed ? "Evaluation attribution unavailable" : `${view.acceptedScores} score acknowledgements · ${view.failedScores} unconfirmed deliveries`} · ${view.rating === null ? "No clarity feedback yet" : `Clarity: ${view.rating}/5`}`
       : "Deterministic fixture · No evaluation evidence yet";
     button.disabled =
       unavailable || view?.status !== "ready" || !view.attributed || view.rating !== null;

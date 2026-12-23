@@ -162,6 +162,20 @@ export async function runDefaultJourney(h: P4Harness) {
     () => document.getElementById("mechanism-count")?.textContent === "12 / 12",
   );
   assert.equal(await location.textContent(), "Explanation lounge");
+  assert.ok(await page.locator(".tick-award").isVisible());
+  assert.equal(await page.locator("#paper-shower i").count(), 0, "Reduced motion skips confetti");
+  assert.equal(await page.locator("#proof-progress.complete").textContent(), "12/12 exercised");
+  const cost = await page.locator("#tick-cost").textContent();
+  assert.match(cost ?? "", /^3 reports · 3 consultant calls · 4 stamps · [0-9]+[.][0-9]s$/);
+  assert.equal(await page.locator("#certificate-cost").textContent(), cost);
+  assert.equal(await page.locator("#completion-record.denied").isVisible(), true);
+  await page.locator("#collect").click();
+  assert.equal(await page.evaluate(() => document.activeElement?.id), "certificate-heading");
+  assert.equal(
+    await page.locator("#case-dialog section").first().getAttribute("id"),
+    "certificate",
+  );
+  await page.keyboard.press("Escape");
   await page.screenshot({
     path: join(h.services.logDirectory, "journey-completion.png"),
     fullPage: true,
@@ -179,8 +193,24 @@ export async function runDefaultJourney(h: P4Harness) {
     (await page.locator("#room-activity").textContent()) ?? "",
     /1 automatic reply · 0 visitor inquiries · 0 visitor replies/,
   );
+  await page.locator('[data-mechanism="debounce"]').click();
   for (const proof of completed.journey?.proofs ?? []) {
     await page.locator(`[data-mechanism="${proof.id}"]`).click();
+    assert.equal(await page.locator("#primitive-board #room-inspector").isVisible(), true);
+    assert.equal(await page.locator("#receipt-detail").isVisible(), false);
+    const links = page.locator("#room-source a");
+    assert.equal(await links.count(), proof.id === "sleep" ? 2 : 1);
+    for (const link of await links.all()) {
+      const url = new URL((await link.getAttribute("href")) ?? "");
+      assert.equal(url.origin, "https://github.com");
+      assert.ok(
+        url.pathname.startsWith(
+          "/lluiscapdevila/ministry-of-done/blob/main/packages/ministry/src/workflows/",
+        ),
+      );
+    }
+    await page.locator("#room-code summary").click();
+    assert.equal(await page.locator("#receipt-detail").isVisible(), true);
     const detail = await page.locator("#receipt-detail").textContent();
     assert.ok(detail?.includes("workflows/") && proof.runs.some((run) => detail.includes(run)));
     assert.equal(await page.locator("#room-observation").textContent(), proof.summary);

@@ -350,3 +350,52 @@
 - Added repository-wide code ownership, issue forms, a pull request template and guides for [contributors](CONTRIBUTING.md) and [private security reports](SECURITY.md).
 - Protected `main` with pull requests, resolved conversations, linear history and a required GitHub Actions `local` check. The single maintainer can merge a passing change without a second reviewer. External fork workflows require maintainer approval.
 - Verified the signed commits behind all three v4 Action tags and pinned them. actionlint, lint, import boundaries and issue form checks passed. The parsed workflow matches the previous one apart from the three references. No runtime or deployment changes.
+
+## P18 · Guided application and proof progress
+
+- Scoped alternate policies to explicit submission. Added a visible tracker, evidence count and signature return. See [local evidence](docs/jury-experience.md).
+- Type check, polling tests and the local Chromium visual queue scenario passed. Full regression gate pending.
+
+## P19 · Ministry lore
+
+- Introduced recurring clerks and the 1987 incident. A shortcut attempt changes only the dialogue. Truncated evidence cannot trigger the duplicate-denied line.
+- Type check, 73 unit tests and the bundled local Chromium guided desk passed.
+
+## P20 · Completion and certificate
+
+- Added a receipt from dossier facts and separated the closing line from fixture diagnostics. Kept the denied duplicate visible after evaluation.
+- Type check and 74 unit tests passed, including missing timestamps and stale terminal statuses. Native browser journey under verification.
+
+## P21 · Silent office
+
+- Added visual feedback, an optional cabinet and compact phone layout. No audio or changes to workflow timing.
+- The P20 bundled native journey passed 12/12 locally with one completion. P21 type check and Chromium visual queue passed, including reduced-motion reflection.
+
+## P22 · Inline primitive evidence
+
+- Kept one keyboard-accessible inspector for the cards and office. Added direct source links, distinct proof states and expandable run details. Both sets of workflow files are checked against executable TypeScript.
+- Type check, boundaries, all 74 unit tests and local responsive inspection passed. Zero complexity hotspots above 15. The first aggregate lint found an extra closing tag, which was corrected before the rerun.
+
+## P18–P22 · Local acceptance
+
+- Aggregate `pnpm check` passed with 212 tests, zero skipped and 11 compatibility scenarios. Reran lint after temporary workers were cleaned up. No lint warnings.
+- The restart journey recorded 12/12 across 17 distinct local runs and one tick. Verified all disclosures, session recovery, five visitors, local Connect, restore and release package.
+- [Evidence and limits](docs/jury-experience.md#local-acceptance) include the existing SDK deprecation warning. Docker, Cloud and deployment were outside this run.
+
+## Office and dialogue follow-up
+
+- Made the map the main view, moved the conversation below it and added optional clerk asides. Enlarged and repositioned handoff bubbles without delaying commands or changing workflow sleeps.
+- Lint, type check, import boundaries, 74 unit tests, guided desk, visual queue and the 12/12 local restart journey passed. No complexity hotspots above 15. [Local observations](docs/jury-experience.md#office-and-dialogue-follow-up).
+- Focused validation only. The full aggregate, image and Cloud gates were not rerun for this presentation change.
+
+## Signature reminder
+
+- Made the enabled signature action green with a pixel pencil. Added a silent corridor summons and a brief pulse after 15 seconds of availability. The reminder focuses the existing action without signing.
+- Lint, type check, import boundaries, 74 unit tests, the visual queue regression and the local 12/12 restart journey passed. [Browser evidence](docs/jury-experience.md#signature-reminder).
+- Focused validation only. The aggregate, Docker and Cloud gates were not rerun.
+
+## Five seconds of joy
+
+- Added a silent office celebration and a lasting award for one completed checkbox. The saved file drives both. See [the decision](docs/decisions/0018-joy-permit.md) and [browser checks](docs/jury-experience.md#completion-celebration).
+- Lint, type check, import boundaries, 74 unit tests, the visual queue regression and the local 12/12 restart journey passed. Maximum measured complexity was 15.
+- Focused validation only. The aggregate, Docker and Cloud gates were not rerun.

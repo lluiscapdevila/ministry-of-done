@@ -1,15 +1,17 @@
 import { element, list, node, text } from "./dom.js";
 import type { Dossier } from "./dossier-contracts.js";
+import { fileRoom, stations } from "./game-model.js";
 import type { StampQueue, TicketState } from "./journey-contracts.js";
 import { type Beat, parallelNote, proofState } from "./journey-model.js";
+import type { RoomId } from "./primitives.js";
 
 function slip(label: string, value: string, urgent = false) {
   const paper = node("div", label, `journey-slip${urgent ? " urgent" : ""}`);
   paper.append(node("strong", value));
   return paper;
 }
-function stamp(label: string, red = false) {
-  return node("div", label, `journey-stamp${red ? " red" : ""}`);
+function stamp(label: string) {
+  return node("div", label, "journey-stamp");
 }
 function consultation(view: Dossier, approved: boolean) {
   const failed = view.facts.consultantFailures;
@@ -89,8 +91,6 @@ function papers(visual: string, view: Dossier): HTMLElement[] {
       return [node("div", "Overdue notice · cancelled", "notice-printer retracted")];
     case "duplicate-pending":
       return [node("div", "Checking whether a second tick is permitted…", "fine")];
-    case "redundancy":
-      return [stamp("SECOND TICK · DENIED", true)];
     case "evaluation":
       return [stamp("EXPLANATION · UNDER REVIEW")];
     default:
@@ -147,25 +147,53 @@ function renderQueue(id: string, q: StampQueue, confirmed: boolean) {
     .map((job) => `${names[job]} ${labels[q[job]]}`);
   text("queue-status", status.length ? `${status.join(", ")}. ${note}` : "");
 }
+const asides: Record<RoomId, string> = {
+  intake: "I used to tick my own boxes. Then they made me a manager.",
+  review: "Bernard charges by the minute. We pay him to round up.",
+  queue: "Take a number. The machine is in the queue for repairs.",
+  registry: "I filed a complaint about this cabinet. It’s in here somewhere.",
+  approval: "My signature was rejected once. Apparently I’d signed in the wrong blue.",
+  clerks: "I wrote a shorter explanation. It needed a longer explanation.",
+};
+
+// A new line ends the aside. Repeated reads of the same line leave the player in control.
+function showDialogue(view: Dossier | undefined, beat: Beat) {
+  const panel = element("journey-dialogue");
+  const key = JSON.stringify([view?.application.id, beat.speaker, beat.quote]);
+  if (panel.dataset.line === key) return;
+  panel.dataset.line = key;
+  const room =
+    beat.visual === "done" ? "intake" : fileRoom(view?.application, view?.journey?.scene);
+  const portrait = element<HTMLButtonElement>("portrait");
+  portrait.style.color = stations[room].coat;
+  portrait.style.setProperty("--skin", stations[room].skin);
+  portrait.setAttribute("aria-label", `Talk to ${beat.speaker}`);
+  text("journey-speaker", beat.speaker);
+  function reply(aside: boolean) {
+    portrait.setAttribute("aria-pressed", String(aside));
+    text("journey-quote", aside ? asides[room] : beat.quote);
+  }
+  reply(false);
+  portrait.onclick = () => reply(portrait.getAttribute("aria-pressed") !== "true");
+}
 export function renderJourneyBeat(
   view: Dossier | undefined,
   hasApplication: boolean,
   beat: Beat | null,
 ) {
-  text(
-    "completion-record",
-    proofState(view, "fail-fast") === "Exercised"
-      ? "1 completion · 1 duplicate denied"
-      : "COMPLETION RECORDED",
-  );
+  const denied = proofState(view, "fail-fast") === "Exercised";
+  element("completion-record").classList.toggle("denied", denied);
+  text("completion-record", denied ? "1 completion · 1 duplicate denied" : "COMPLETION RECORDED");
   if (beat?.visual !== "queue" || !view?.journey?.queue) text("queue-status", "");
   const visible = !!beat && (!hasApplication || !!view?.journey);
   element("journey-dialogue").hidden = !visible;
   element("journey-theatre").hidden = !visible;
-  if (!visible || !beat) return;
-  text("journey-speaker", beat.speaker);
-  text("journey-quote", beat.quote);
-  const simple = ["goal", "reflection", "done"].includes(beat.visual);
+  if (!visible || !beat) {
+    delete element("journey-dialogue").dataset.line;
+    return;
+  }
+  showDialogue(view, beat);
+  const simple = ["goal", "reflection", "done", "redundancy"].includes(beat.visual);
   element("journey-theatre").hidden = simple;
   element("journey-theatre").dataset.scene = beat.visual;
   if (beat.visual === "queue" && view?.journey?.queue) {
@@ -182,5 +210,4 @@ export function renderJourneyBeat(
   );
   if (!["goal", "done", "duplicate-pending", "redundancy", "evaluation"].includes(beat.visual))
     element("goal").hidden = true;
-  if (beat.visual === "cancel") element("signature-block").hidden = true;
 }

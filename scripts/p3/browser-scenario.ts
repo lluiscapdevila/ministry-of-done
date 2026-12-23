@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
-import { chooseScenario, openPanel } from "../browser-navigation.js";
+import { openPanel, startScenario } from "../browser-navigation.js";
 import type { P3Harness } from "./harness.js";
 
 export async function browserScenario(h: P3Harness) {
@@ -16,8 +16,26 @@ export async function browserScenario(h: P3Harness) {
     assert.equal(await page.locator("dialog[open]").count(), 0);
     await page.waitForFunction(() => document.getElementById("status")?.textContent === "rejected");
     assert.equal(await page.locator("#done").isChecked(), false);
-    await chooseScenario(page, "standard");
-    await page.locator("#request").click();
+    // A rejection cannot silently pin the next application to the same policy.
+    for (const dismiss of ["restart", "Escape", "Close"]) {
+      if (dismiss !== "restart") {
+        await openPanel(page, "cases");
+        await page.locator("#scenario").selectOption("legal-rejection");
+        if (dismiss === "Escape") await page.keyboard.press("Escape");
+        else await page.locator("#cases-dialog [data-close]").click();
+      }
+      const posted = page.waitForRequest("**/api/applications");
+      await page.route(
+        "**/api/applications",
+        (route) => route.fulfill({ status: 429, json: { error: "limit_exhausted" } }),
+        { times: 1 },
+      );
+      await page.locator("#request").click();
+      assert.equal((await posted).postDataJSON().scenario, "ministry-journey-v1");
+      await page.waitForSelector("#request:enabled");
+      assert.equal(await page.locator("#scenario").inputValue(), "ministry-journey-v1");
+    }
+    await startScenario(page, "standard");
     await page.waitForFunction(
       () => !(document.getElementById("sign") as HTMLButtonElement).disabled,
     );

@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { Browser, Page } from "playwright";
 import type { DeskScenario } from "../../packages/ministry/src/testing/desk-scenarios.js";
 import type { Dossier } from "../../packages/ministry/src/ui/dossier-contracts.js";
-import { chooseScenario, closePanel, openPanel } from "../browser-navigation.js";
+import { chooseScenario, closePanel, openPanel, startScenario } from "../browser-navigation.js";
 import type { P4Harness } from "../p4/harness.js";
 import { exploreOffice, gameState } from "./game.js";
 import { arrivalNavigation, paperStage, privateViewsCleared } from "./paper.js";
@@ -135,7 +135,7 @@ export async function guided(browser: Browser, h: P4Harness, definition: DeskSce
     await page.screenshot({ path: join(h.services.logDirectory, "game-idle.png"), fullPage: true });
     await chooseScenario(page, definition.scenario);
     assert.equal(await page.locator("#scenario").inputValue(), definition.scenario);
-    await keyboardTo(page, "request");
+    await keyboardTo(page, "start-case");
     await page.keyboard.press("Enter");
     await enabled(page, "sign");
     await gameState(page, "awaiting_signature", "approval");
@@ -313,8 +313,7 @@ export async function withdraw(browser: Browser, h: P4Harness) {
         }),
       { times: 1 },
     );
-    await chooseScenario(page, "standard");
-    await page.locator("#request").click();
+    await startScenario(page, "standard");
     await page.waitForFunction(
       () => document.getElementById("notice")?.textContent === "limit_exhausted",
     );
@@ -322,8 +321,7 @@ export async function withdraw(browser: Browser, h: P4Harness) {
     await page.reload();
     await enabled(page, "request");
     assert.equal(await page.locator("#retry").isVisible(), false);
-    await chooseScenario(page, "standard");
-    await page.locator("#request").click();
+    await startScenario(page, "standard");
     await enabled(page, "sign");
     const id = await applicationId(page);
     await page.locator("#sign").click();
@@ -400,8 +398,7 @@ export async function concurrent(browser: Browser, h: P4Harness, definition: Des
     const timings = await Promise.all(
       pages.map(async (page, index) => {
         const requestedAt = Date.now();
-        await chooseScenario(page, "standard");
-        await page.locator("#request").click();
+        await startScenario(page, "standard");
         await enabled(page, "sign");
         const signatureObservedAt = Date.now();
         const approval = page.waitForResponse(

@@ -3,7 +3,7 @@ import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
 import { chromium } from "playwright";
-import { chooseScenario, openPanel } from "../scripts/browser-navigation.js";
+import { openPanel, startScenario } from "../scripts/browser-navigation.js";
 import { LocalServices, waitFor } from "../scripts/local-services.js";
 
 test("local native Connect completes a browser application without Serve and drains on SIGTERM", {
@@ -21,8 +21,7 @@ test("local native Connect completes a browser application without Serve and dra
     assert.equal((await fetch(`${services.appUrl}/api/inngest`)).status, 404);
     const page = await browser.newPage();
     await page.goto(services.appUrl);
-    await chooseScenario(page, "standard");
-    await page.locator("#request").click();
+    await startScenario(page, "standard");
     await page.waitForFunction(
       () => !(document.getElementById("sign") as HTMLButtonElement).disabled,
     );

@@ -2,10 +2,15 @@ import type { DeskSnapshot } from "./contracts.js";
 import { date, element, list, node, text } from "./dom.js";
 import type { Dossier } from "./dossier-contracts.js";
 import { renderEvidence } from "./evidence.js";
-import { journeyBeat } from "./journey-model.js";
+import { journeyBeat, tickCost } from "./journey-model.js";
 import { renderJourneyBeat } from "./journey-view.js";
 import { paperFor } from "./paper-model.js";
 
+element("paper-journey").append(
+  ...Array.from(element("journey").children, (item) =>
+    node("li", item.querySelector("span")?.textContent ?? ""),
+  ),
+);
 const stageByStatus: Record<string, number> = {
   queued: 1,
   reviewing: 1,
@@ -50,12 +55,14 @@ export function renderDesk(snapshot: DeskSnapshot | undefined, dossier: Dossier 
 }
 function renderJourney(snapshot: DeskSnapshot | undefined) {
   const current = snapshot ? stageByStatus[snapshot.status] : 0;
-  for (const [index, item] of Array.from(element("journey").children).entries()) {
-    item.classList.toggle("reached", current !== undefined && index < current);
-    item.classList.toggle("current", index === current);
-    if (index === current) item.setAttribute("aria-current", "step");
-    else item.removeAttribute("aria-current");
-  }
+  element("paper-journey").hidden = current === undefined;
+  for (const id of ["journey", "paper-journey"])
+    for (const [index, item] of Array.from(element(id).children).entries()) {
+      item.classList.toggle("reached", current !== undefined && index < current);
+      item.classList.toggle("current", index === current);
+      if (index === current) item.setAttribute("aria-current", "step");
+      else item.removeAttribute("aria-current");
+    }
 }
 function renderReports(snapshot: DeskSnapshot | undefined, dossier: Dossier | undefined) {
   const departments = snapshot?.requiredDepartments ?? ["records", "compliance", "legal"];
@@ -103,29 +110,44 @@ function renderReports(snapshot: DeskSnapshot | undefined, dossier: Dossier | un
   );
 }
 function renderDeadline(snapshot: DeskSnapshot | undefined, dossier?: Dossier) {
-  if (snapshot?.status === "reflecting" && snapshot.reflectionDueAt && dossier?.journey) {
-    // Use the server snapshot. A paused or disconnected browser cannot advance the file.
-    const seconds = Math.ceil((snapshot.reflectionDueAt - dossier.capturedAt) / 1000);
-    text(
+  const reflection = snapshot?.status === "reflecting";
+  const deadline = reflection
+    ? snapshot.reflectionDueAt
+    : snapshot?.status === "awaiting_signature"
+      ? snapshot.signatureDueAt
+      : null;
+  const absolute = deadline
+    ? (reflection ? "Reflection ends " : "Signature due ") + date(deadline)
+    : "";
+  text("case-deadline", absolute);
+  element("deadline").title = absolute;
+  if (!deadline || !dossier?.journey) return text("deadline", absolute);
+  // Only a new server snapshot advances the countdown.
+  const seconds = Math.ceil((deadline - dossier.capturedAt) / 1000);
+  if (reflection)
+    return text(
       "deadline",
       seconds > 0
         ? `Mandatory reflection · ${seconds}s remaining`
         : "Reflection elapsed · awaiting the final stamp",
     );
-    element("deadline").title = date(snapshot.reflectionDueAt);
-    return;
-  }
-  element("deadline").removeAttribute("title");
-  const reflection = snapshot?.status === "reflecting",
-    signing = snapshot?.status === "awaiting_signature";
-  const deadline = reflection ? snapshot.reflectionDueAt : signing ? snapshot.signatureDueAt : null;
+  const remaining = seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
   text(
     "deadline",
-    deadline ? `${reflection ? "Reflection ends" : "Signature due"} ${date(deadline)}` : "",
+    seconds <= 0
+      ? "Signature window elapsed · checking file"
+      : dossier.journey.signatureReady
+        ? `Sign within ${remaining}`
+        : "Preparing the signature desk…",
   );
 }
 function renderCertificate(view: Dossier | undefined) {
   const certificate = view?.certificate;
+  const cost = tickCost(view);
+  text("tick-cost", cost);
+  element("tick-cost").hidden = !cost;
+  text("certificate-cost", cost);
+  text("inquire", certificate ? "Ask if it’s really done" : "Ask for an update");
   element("certificate").hidden = !certificate;
   text(
     "certificate-notice",

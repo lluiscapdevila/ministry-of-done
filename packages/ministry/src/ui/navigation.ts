@@ -43,6 +43,40 @@ export function deskNavigation() {
   });
   for (const button of document.querySelectorAll<HTMLButtonElement>("[data-open]"))
     button.addEventListener("click", () => open(button.dataset.open ?? "case-dialog", button));
+  const sign = element<HTMLButtonElement>("sign");
+  const shortcuts = dialogs.map((dialog) => {
+    const back = document.createElement("button");
+    back.className = "return-sign";
+    back.type = "button";
+    back.textContent = "Return to sign";
+    back.hidden = true;
+    back.addEventListener("click", () => {
+      returnTargets.set(dialog, sign);
+      dialog.close();
+    });
+    dialog.querySelector("[data-close]")?.before(back);
+    return back;
+  });
+  const nudge = element<HTMLButtonElement>("signature-nudge");
+  nudge.addEventListener("click", () => {
+    sign.focus();
+    sign.scrollIntoView({ block: "nearest" });
+  });
+  // This timer only draws attention. Identical polls must not restart it.
+  let reminder: ReturnType<typeof setTimeout> | undefined;
+  function offerSignature(ready: boolean) {
+    if (ready === (reminder !== undefined)) return;
+    for (const back of shortcuts) back.hidden = !ready;
+    if (ready) {
+      reminder = setTimeout(() => {
+        nudge.hidden = false;
+      }, 15_000);
+    } else {
+      clearTimeout(reminder);
+      reminder = undefined;
+      nudge.hidden = true;
+    }
+  }
   for (const dialog of dialogs) {
     dialog
       .querySelector<HTMLButtonElement>("[data-close]")
@@ -60,8 +94,12 @@ export function deskNavigation() {
   }
   return {
     closeAll,
+    offerSignature,
     sync(applicationId?: string) {
-      if (current !== applicationId) closeAll();
+      if (current !== applicationId) {
+        offerSignature(false);
+        closeAll();
+      }
       current = applicationId;
     },
   };

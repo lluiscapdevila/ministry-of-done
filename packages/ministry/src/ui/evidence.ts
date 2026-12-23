@@ -3,20 +3,6 @@ import type { Dossier } from "./dossier-contracts.js";
 import { proofState } from "./journey-model.js";
 import { type PrimitiveId, primitiveCatalog } from "./primitives.js";
 
-const journeySources: Record<PrimitiveId, string> = {
-  steps: "journey-review.ts",
-  "fail-fast": "journey-controls.ts",
-  invoke: "journey-review.ts",
-  wait: "journey-approval.ts",
-  sleep: "journey-completion.ts / journey-controls.ts",
-  concurrency: "journey-controls.ts",
-  throttle: "journey-controls.ts",
-  debounce: "journey-controls.ts",
-  fanout: "journey-flow.ts",
-  priority: "journey-controls.ts",
-  batch: "journey-controls.ts",
-  evals: "clerks.ts",
-};
 export function primitiveEvidence(view: Dossier) {
   const f = view.facts;
   const observations: Record<PrimitiveId, string> = {
@@ -32,13 +18,12 @@ export function primitiveEvidence(view: Dossier) {
     priority: `${f.stamps} stamp effects recorded`,
     batch: `${f.archived} reports archived; ${f.batches} batches; largest input ${f.largestBatch}`,
     evals: view.clerk
-      ? `${view.clerk.acceptedScores} local score acknowledgements; fixture mode`
+      ? `${view.clerk.acceptedScores} score acknowledgements; fixture mode`
       : "No clerk evidence yet",
   };
   return primitiveCatalog.map((primitive) => ({
     ...primitive,
     state: proofState(view, primitive.id),
-    source: view.journey ? journeySources[primitive.id] : primitive.source,
     command: view.journey ? "pnpm demo:journey" : primitive.command,
     observation:
       view.journey?.proofs.find((p) => p.id === primitive.id)?.summary ??
@@ -108,7 +93,7 @@ export function renderEvidence(view: Dossier | undefined) {
     primitives.map((primitive) => {
       const item = node("li", "", "primitive");
       item.dataset.primitive = primitive.id;
-      item.dataset.exercised = String(primitive.proof?.exercised === true);
+      item.dataset.exercised = String(primitive.state === "Exercised");
       item.append(
         node("h3", primitive.name),
         node(

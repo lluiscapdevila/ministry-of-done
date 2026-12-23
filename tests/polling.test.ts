@@ -4,8 +4,10 @@ import type { Dossier } from "../packages/ministry/src/ui/dossier-contracts.js";
 import { fileRoom, handoffDialogue, roomActivity } from "../packages/ministry/src/ui/game-model.js";
 import {
   journeyBeat,
+  progress,
   proofState,
   signatureAvailable,
+  tickCost,
 } from "../packages/ministry/src/ui/journey-model.js";
 import { pollInterval } from "../packages/ministry/src/ui/polling.js";
 
@@ -197,9 +199,11 @@ test("incomplete journey evidence has a bounded fast finalization window", () =>
     mode: "fixture",
   };
   view.capturedAt = 29000;
+  assert.match(progress(view).label, /Finalizing/);
   assert.equal(proofState(view, "wait"), "Pending");
   assert.equal(pollInterval(view), 500);
   view.capturedAt = 30000;
+  assert.doesNotMatch(progress(view).label, /Finalizing/);
   assert.equal(proofState(view, "wait"), "Unavailable");
   assert.equal(pollInterval(view), 10000);
 });
@@ -232,6 +236,7 @@ test("the scene describes active work while outcomes and badges require evidence
   view.journey.proofs.push({ id: "debounce", exercised: true, summary: "", runs: ["reply"] });
   assert.equal(visual(), "inquiries");
   assert.equal(proofState(view, "debounce"), "Exercised");
+  assert.deepEqual(progress(view), { count: "1 / 12", label: "1/12 exercised", complete: false });
   assert.match(
     roomActivity("registry", view.application, view),
     /1 automatic reply · 0 visitor inquiries · 0 visitor replies/,
@@ -245,6 +250,7 @@ test("the scene describes active work while outcomes and badges require evidence
   view.journey.automaticReplies = null;
   assert.match(roomActivity("registry", view.application, view), /Automatic replies unavailable/);
   assert.equal(proofState(view, "batch"), "Unavailable");
+  assert.deepEqual(progress(view), { count: "—", label: "Evidence incomplete", complete: false });
   view.journey.truncated = false;
   view.application.status = "withdrawn";
   assert.equal(proofState(view, "batch"), "Unavailable");
@@ -287,6 +293,10 @@ test("paper waits for consultant and cancellation receipts and never hides compl
   assert.equal(beat()?.visual, "done");
   view.journey.proofs.push({ id: "fail-fast", runs: ["child"], summary: "", exercised: true });
   assert.equal(beat()?.visual, "redundancy");
+  assert.match(beat()?.quote ?? "", /1987/);
+  view.journey.truncated = true;
+  assert.equal(beat()?.visual, "done");
+  view.journey.truncated = false;
   view.journey.scene = "evaluation";
   assert.ok(view.clerk);
   view.clerk.status = "failed";
@@ -325,4 +335,39 @@ test("clerk punchlines follow the observed order and verified outcomes", () => {
   for (const room of ["queue", "registry", "approval"] as const) {
     assert.deepEqual(handoffDialogue(room, view), handoffDialogue(room));
   }
+});
+
+test("the cost of a tick uses saved facts, omits missing time and never estimates from a poll", () => {
+  const view = completed();
+  assert.equal(tickCost(view), "");
+  view.certificate = {
+    id: "receipt",
+    applicationId: "file",
+    completedAt: 4300,
+    version: 5,
+    workflowVersion: "v2",
+    policyVersion: "v1",
+    departments: [],
+    signedAt: 1000,
+    mode: "fixture",
+  };
+  view.facts.reports = 3;
+  view.facts.consultantAttempts = 1;
+  view.facts.stamps = 4;
+  const cost = "3 reports · 1 consultant call · 4 stamps";
+  assert.equal(tickCost(view), cost);
+  view.timeline.entries.push({
+    id: "start",
+    kind: "requested",
+    at: 500,
+    outcome: "accepted",
+    version: 1,
+    fromStatus: null,
+    toStatus: "queued",
+  });
+  assert.equal(tickCost(view), `${cost} · 3.8s`);
+  view.capturedAt += 99999;
+  assert.equal(tickCost(view), `${cost} · 3.8s`);
+  view.application.status = "withdrawn";
+  assert.equal(tickCost(view), "");
 });

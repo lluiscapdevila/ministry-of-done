@@ -1,5 +1,5 @@
 import type { DeskSnapshot } from "./contracts.js";
-import { element, node, text } from "./dom.js";
+import { element, list, node, text } from "./dom.js";
 import type { Dossier } from "./dossier-contracts.js";
 import { primitiveEvidence } from "./evidence.js";
 import {
@@ -11,7 +11,7 @@ import {
   rooms,
   stations,
 } from "./game-model.js";
-import { proofState } from "./journey-model.js";
+import { progress, proofState } from "./journey-model.js";
 import { terminalStatus } from "./paper-model.js";
 import { type PrimitiveId, primitiveCatalog, type RoomId } from "./primitives.js";
 
@@ -25,6 +25,7 @@ function staffOffice() {
     actor.removeAttribute("id");
     const { x, y, coat, skin } = stations[id];
     actor.style.color = coat;
+    actor.style.setProperty("--cheer", `${index * 100}ms`);
     actor.style.setProperty("--skin", skin);
     actor.style.setProperty("--x", `${x}px`);
     actor.style.setProperty("--y", `${y}px`);
@@ -42,18 +43,48 @@ function position(actor: SVGGElement) {
   return { x: matrix.m41, y: matrix.m42 };
 }
 
+function officeCelebration(stage: HTMLElement) {
+  const shower = element("paper-shower");
+  function stop() {
+    delete stage.dataset.celebrating;
+    shower.replaceChildren();
+  }
+  shower.addEventListener("animationend", (event) => {
+    if (event.target === shower) stop();
+  });
+  function start() {
+    for (const [index, room] of rooms.entries()) {
+      const burst = node("div", "");
+      burst.style.left = `${room.x}%`;
+      burst.style.top = `${room.y}%`;
+      for (let i = 0; i < 12; i++) {
+        const scrap = node("i", "");
+        scrap.style.setProperty("--drift", `${(i - 5.5) * 4}cqw`);
+        scrap.style.setProperty("--rise", `-${10 + ((i * 7 + index) % 12)}cqw`);
+        scrap.style.animationDelay = `${index * 100 + ((i * 5) % 12) * 32}ms`;
+        burst.append(scrap);
+      }
+      shower.append(burst);
+    }
+    stage.dataset.celebrating = "";
+  }
+  return { start, stop };
+}
+
 function officeMotion() {
   const actors = staffOffice();
   const stage = element("office-stage");
+  const party = officeCelebration(stage);
   const folder = element("travel-folder");
   const talk = element("clerk-talk");
-  const duration = 4400;
+  const duration = 5600;
   stage.style.setProperty("--trip", `${duration}ms`);
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let previous: { id: string; room: RoomId } | undefined;
   let trips: Animation[] = [];
 
   function settle() {
+    party.stop();
     for (const trip of trips) {
       trip.onfinish = null;
       trip.cancel();
@@ -92,6 +123,7 @@ function officeMotion() {
     if (from === room) return;
     settle();
     if (!from) return;
+    if (status === "completed") party.start();
     const sender = actors.get(from);
     const receiver = actors.get(room);
     if (!sender || !receiver) return;
@@ -116,6 +148,21 @@ function officeMotion() {
   };
 }
 
+// All paths come from the compiled catalogs, never from receipts or run IDs.
+function sourceLinks(files: string[]) {
+  const sources = [...new Set(files)];
+  list("room-source", sources.join(","), () =>
+    sources.map((file) => {
+      const link = document.createElement("a");
+      link.href = `https://github.com/lluiscapdevila/ministry-of-done/blob/main/packages/ministry/src/workflows/${file}`;
+      link.textContent = `↗ ${file}`;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      return link;
+    }),
+  );
+}
+
 // Exploration changes only the view. Business actions stay in the existing command client.
 export function officeGame() {
   const moveFile = officeMotion();
@@ -138,6 +185,7 @@ export function officeGame() {
     button.className = `room room-${room.id}`;
     button.dataset.room = room.id;
     const department = node("div", "", "map-department");
+    department.style.setProperty("--cheer", `${index * 100}ms`);
     department.append(node("span", room.name));
     departments.set(room.id, department);
     element("departments").append(department);
@@ -185,8 +233,10 @@ export function officeGame() {
       node("span", "In code", "implemented"),
     );
     button.addEventListener("click", () => {
-      select(primitive.room, primitive.id);
-      element("room-inspector").scrollIntoView({ block: "nearest" });
+      const expand = selectedPrimitive !== primitive.id;
+      select(primitive.room, expand ? primitive.id : undefined);
+      if (expand) element("room-inspector").scrollIntoView({ block: "nearest" });
+      button.scrollIntoView({ block: "nearest" });
     });
     primitiveButtons.set(primitive.id, button);
     element("primitive-board").append(button);
@@ -207,12 +257,27 @@ export function officeGame() {
     }
     for (const primitive of primitiveCatalog) {
       const button = primitiveButtons.get(primitive.id);
-      button?.setAttribute("aria-pressed", String(selectedPrimitive === primitive.id));
+      button?.setAttribute("aria-expanded", String(selectedPrimitive === primitive.id));
       button?.classList.toggle("room-related", selectedRoom === primitive.room);
     }
     element("follow-file").setAttribute("aria-pressed", String(following));
   }
+  const verification = element<HTMLDetailsElement>("room-code");
+  verification.addEventListener("toggle", () => {
+    if (verification.open) verification.scrollIntoView({ block: "nearest" });
+  });
+  function placeInspector() {
+    const target = selectedPrimitive
+      ? primitiveButtons.get(selectedPrimitive)
+      : element("office-panel");
+    const inspector = element("room-inspector");
+    if (target && inspector.previousElementSibling !== target) {
+      verification.open = false;
+      target.after(inspector);
+    }
+  }
   function renderInspector() {
+    placeInspector();
     const room = rooms.find((room) => room.id === selectedRoom) ?? rooms[0];
     const receipts = evidence && primitiveEvidence(evidence);
     const catalog = receipts ?? primitiveCatalog;
@@ -223,14 +288,11 @@ export function officeGame() {
     text("room-activity", roomActivity(room.id, current, evidence));
     const related = primitive ? [primitive] : catalog.filter((item) => item.room === room.id);
     text("room-apis", related.map((item) => item.api).join(" · "));
-    text(
-      "room-source",
-      related
-        .map((item) => `workflows/${item.source}`)
-        .filter((value, index, values) => values.indexOf(value) === index)
-        .join(" · "),
+    const files = related.flatMap((item) =>
+      evidence && !evidence.journey ? [item.source] : [...item.journeySources],
     );
-    text("room-command", related.map((item) => item.command).join("\n"));
+    sourceLinks(files);
+    text("room-command", [...new Set(related.map((item) => item.command))].join("\n"));
     const receipt = receipts?.find((item) => item.id === selectedPrimitive);
     const observed = receipt?.observation;
     const detail = element("receipt-detail");
@@ -238,13 +300,27 @@ export function officeGame() {
     text(
       "receipt-detail",
       receipt
-        ? `${receipt.state} · workflows/${receipt.source} · ${receipt.proof?.runs.join(" · ") || "No native run recorded"}`
+        ? `${receipt.state} · workflows/${files.join(" · workflows/")} · ${receipt.proof?.runs.join(" · ") || "No native run recorded"}`
         : "",
     );
     text(
       "room-observation",
-      observed ?? "Explore the office. Your file changes only through the application controls.",
+      observed ??
+        (primitive
+          ? "In code · File an application to collect live receipts."
+          : "Explore the office. Your file changes only through the application controls."),
     );
+  }
+  function renderLocation(room: (typeof rooms)[number]) {
+    const award = current?.status === "completed" ? " · Tick of the Year" : "";
+    text("file-location", current ? `File location: ${room.name}${award}` : "");
+    const marker = element("case-marker");
+    marker.hidden = !current;
+    marker.style.setProperty("--file-x", `${room.x}%`);
+    marker.style.setProperty("--file-y", `${room.y}%`);
+    element("office-stage").dataset.activeRoom = room.id;
+    element("office-stage").dataset.state = current?.status ?? "idle";
+    moveFile(current, room.id, evidence);
   }
   function render() {
     text(
@@ -253,31 +329,26 @@ export function officeGame() {
         ? `${current.status === "completed" ? "One checkbox ticked" : current.status.replaceAll("_", " ")} · ${current.reports.length} department reports · ${evidence?.facts.stamps ?? 0} stamps`
         : "One checkbox. An entire ministry.",
     );
-    text(
-      "mechanism-count",
-      evidence?.journey ? `${evidence.journey.observed} / 12` : String(primitiveCatalog.length),
-    );
+    const tally = progress(evidence);
+    text("proof-progress", tally.label);
+    element("proof-progress").classList.toggle("complete", tally.complete);
+    text("mechanism-count", tally.count);
     text(
       "mechanism-label",
       evidence?.journey ? "exercised in this file" : "primitives in this workflow",
     );
     for (const [id, button] of primitiveButtons) {
       const label = button.querySelector(".implemented");
-      if (label) label.textContent = proofState(evidence, id);
+      const state = proofState(evidence, id);
+      button.dataset.proof = state;
+      if (label && label.textContent !== state) label.textContent = state;
     }
     const activeRoom = fileRoom(current, evidence?.journey?.scene);
     if (following) selectedRoom = activeRoom;
     renderSelection(activeRoom);
     renderInspector();
     const room = rooms.find((room) => room.id === activeRoom) ?? rooms[0];
-    text("file-location", current ? `File location: ${room.name}` : "");
-    const marker = element("case-marker");
-    marker.hidden = !current;
-    marker.style.setProperty("--file-x", `${room.x}%`);
-    marker.style.setProperty("--file-y", `${room.y}%`);
-    element("office-stage").dataset.activeRoom = room.id;
-    element("office-stage").dataset.state = current?.status ?? "idle";
-    moveFile(current, room.id, evidence);
+    renderLocation(room);
     const counts = gameCounters(current, evidence);
     text("game-approvals", `${counts.reports} / ${counts.requiredReports}`);
     text("game-receipts", current && !evidence ? "…" : String(counts.receipts));

@@ -6,13 +6,13 @@ Accepted scope: the approved arrival → signature → completion desktop storyb
 
 The office map sits beside the cream paper on desktop and above it on narrower screens. The green marker follows the current file through Intake for copies, Review for consultation, Stamp & permit for the queue and ink, Central registry for inquiries and filing, Approval for signing and reflection, then the Explanation lounge on completion. Missing polls jump to the latest saved room.
 
-Each department has a delivery clerk. When the same file moves to the next department, the two clerks meet in the corridor and pass a single green folder. The destination highlight and accessible location update immediately. The FILE HERE badge returns when the clerks reach their desks. The 4.4-second exchange includes a pause for two speech bubbles. The sender speaks first, then the receiving clerk answers as the folder changes hands. The walk never gates a command, poll or proof. Repeat reads leave the walk alone. A newer location supersedes it, and reloads, file switches, hidden tabs and reduced motion skip replay.
+Each department has a delivery clerk. When the same file moves to the next department, the two clerks meet in the corridor and pass a single green folder. The destination highlight and accessible location update immediately. The FILE HERE badge returns when the clerks reach their desks. The 5.6-second exchange includes a pause for two speech bubbles. The sender speaks first, then the receiving clerk answers as the folder changes hands. The walk never gates a command, poll or proof. Repeat reads leave the walk alone. A newer location supersedes it, and reloads, file switches, hidden tabs and reduced motion skip replay.
 
 Arrival processing replaces the checkbox illustration with copies, a consultant, two desk lanes, permits and an archive. Signature shows three saved approvals and the signature line. Completion displays the tick and certificate action immediately when Postgres records completion; optional redundancy and explanation checks cannot undo it.
 
-The paper carries the main dialogue. The corridor jokes use the same file’s saved evidence at the start of the exchange. The third-attempt joke requires the consultant proof, the queue joke follows the recorded lead, and the five-inquiry joke requires the debounce proof. When those details are unavailable, the clerks stick to general office banter. Closing a file without a tick gets its own line. The bubbles disappear with the handoff and never count as evidence.
+The office carries the main dialogue below the map. A visitor can use **Talk** on the portrait to hear a clerk’s aside, then **Back** to return to the current line. This sends no command. A new line ends the aside. The corridor jokes use the same file’s saved evidence at the start of the exchange. The third-attempt joke requires the consultant proof, the queue joke follows the recorded lead, and the five-inquiry joke requires the debounce proof. When those details are unavailable, the clerks stick to general office banter. Closing a file without a tick gets its own line. The bubbles disappear with the handoff and never count as evidence.
 
-One clerk line on the paper accompanies each scene. Short **native durable sleeps** allow the actual paperwork to be read. Browser animation is decorative; it neither advances the workflow nor earns evidence. Reloading projects the latest saved scene, without replaying old dialogue or requiring extra clicks. Reduced motion removes entrance animation. The full catalog and run evidence live under **How it works**; the main paper carries no technical dashboard.
+The portrait and the clerk’s line accompany each scene. Short **native durable sleeps** allow the actual paperwork to be read. Browser animation is decorative; it neither advances the workflow nor earns evidence. Reloading projects the latest saved scene, without replaying old dialogue or requiring extra clicks. Reduced motion removes entrance animation. The full catalog and run evidence live under **How it works**; the main paper carries no technical dashboard.
 
 | Sequence | Clerk dialogue | Actual mechanism |
 |---|---|---|
@@ -27,7 +27,7 @@ One clerk line on the paper accompanies each scene. Short **native durable sleep
 | Signature | “An overdue notice is already being prepared. Just in case.” | The notice is already sleeping; the signature listener is registered before enabling the action. |
 | Cancellation | “Your overdue notice has been cancelled. You’re welcome.” | A correlated internal `inngest/function.cancelled` receipt confirms native auxiliary cancellation. |
 | Reflection | “There is nothing you need to do. Please do it carefully.” | Real durable sleep until the stored reflection deadline. |
-| Completion | “Let the record show: done.” | Guarded completion, one tick, printable certificate. |
+| Completion | “Let the record show: done.” | Guarded completion, one tick, [five seconds of office celebration](../decisions/0018-joy-permit.md) and an immediately available certificate. |
 | Redundancy | “We asked to do it again. The answer was no.” | A new duplicate-completion attempt throws `NonRetriableError`, with one attempt and no retry. |
 | Explanation | “We are now evaluating the explanation of the tick.” | Existing native experiment and two objective score acknowledgements targeting its original run. The final line is the actual saved fixture explanation. |
 
@@ -55,7 +55,7 @@ See [P7 verification](../p7-evidence.md) for the regression cases and limits.
 
 ## P8 visual queue
 
-During review the paper shows a close-up of the stamp office. Records handles the first form (A1), the routine form (A2) and the minister (MIN). Compliance can finish B1 while Records is busy. The same office artwork supplies the clerks. The two desks, ticket positions, speaker and text are available on the paper without opening a dialog.
+During review the paper shows a close-up of the stamp office. Records handles the first form (A1), the routine form (A2) and the minister (MIN). Compliance can finish B1 while Records is busy. The same office artwork supplies the clerks. The paper shows both desks and ticket positions. The speaker and line appear below the office without opening a dialog.
 
 The owner-scoped dossier adds `journey.queue`. The existing stamp lookup reads the four exact journey job keys for this scenario. Other profiles retain their assessment keys. The projection uses the same snapshot and evidence limit as P7. Overflow leaves the queue unavailable. There is no new query, storage, timer, command or workflow step.
 

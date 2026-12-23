@@ -128,6 +128,7 @@ async function queueFrames(h: P4Harness) {
   const browser = await h.browser();
   const page = await browser.newPage({ viewport: { width: 1360, height: 940 } });
   page.setDefaultTimeout(5000);
+  await page.clock.install();
   const capture = (name: string) =>
     page.screenshot({
       path: join(h.services.logDirectory, `queue-${name}.png`),
@@ -151,6 +152,10 @@ async function queueFrames(h: P4Harness) {
   assert.equal(await highlighted.textContent(), "Stamp & permit office");
   assert.equal(await page.locator("#case-marker").isVisible(), true);
   assert.equal(await page.locator("#office-stage button").count(), 0);
+  const office = await page.locator("#office-stage").boundingBox();
+  const paper = await page.locator("#application-paper").boundingBox();
+  assert.ok(office && paper && office.width > 2.5 * paper.width);
+  assert.equal(await page.locator(".playfield #journey-dialogue").isVisible(), true);
   await capture("waiting");
   await page.focus("#withdraw");
   const original = await page.locator("#ticket-routine").elementHandle();
@@ -197,6 +202,28 @@ async function queueFrames(h: P4Harness) {
   await receiver.waitFor();
   assert.equal(await sender.textContent(), "Minister cut in.");
   assert.equal(await receiver.textContent(), "He IS the line.");
+  const readableExchange = () =>
+    page.locator("#clerk-talk").evaluate((el) => {
+      const [first, second] = Array.from(el.children, (line) => line.getBoundingClientRect());
+      const stage = el.parentElement?.getBoundingClientRect();
+      if (!first || !second || !stage) return false;
+      return (
+        Array.from(el.children).every((line) => {
+          const rect = line.getBoundingClientRect();
+          return (
+            Number.parseFloat(getComputedStyle(line).fontSize) >= 16 &&
+            rect.left >= stage.left &&
+            rect.right <= stage.right &&
+            rect.top >= stage.top &&
+            rect.bottom <= stage.bottom
+          );
+        }) &&
+        (first.right <= second.left || second.right <= first.left || first.bottom <= second.top)
+      );
+    });
+  assert.ok(await readableExchange());
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.ok(await readableExchange());
   const delivery = await folder.evaluateHandle((el) => el.getAnimations()[0]);
   await page.waitForResponse((r) => r.url().endsWith(path));
   assert.equal(await folder.evaluate((el, trip) => el.getAnimations()[0] === trip, delivery), true);
@@ -209,7 +236,6 @@ async function queueFrames(h: P4Harness) {
     await page.locator("#case-marker").evaluate((el) => getComputedStyle(el).opacity),
     "1",
   );
-  await page.setViewportSize({ width: 390, height: 844 });
   // A slow poll jumps straight to the last snapshot. No intermediate client step is required.
   Object.assign(queue, defaultJourneyScenario.expected.queue);
   const concurrency = view.journey.proofs.find((p) => p.id === "concurrency");
@@ -250,9 +276,15 @@ async function queueFrames(h: P4Harness) {
     }),
   );
   await capture("mobile");
+  const portrait = page.locator("#portrait");
+  await portrait.press("Enter");
+  await page.waitForResponse((r) => r.url().endsWith(path));
+  assert.equal(await portrait.getAttribute("aria-pressed"), "true");
+  assert.match((await page.locator("#journey-quote").textContent()) ?? "", /queue for repairs/);
   queue.lead = "routine";
   await page.waitForSelector('[data-lead="routine"]');
   assert.equal(await ministerFirst(), false);
+  assert.equal(await portrait.getAttribute("aria-pressed"), "false");
   assert.match((await page.locator("#journey-quote").textContent()) ?? "", /A2 went before/);
   await page.locator(".how-link").click();
   assert.equal(await page.locator(".primitive-card").count(), 12);
@@ -262,6 +294,15 @@ async function queueFrames(h: P4Harness) {
       .evaluateAll((codes) =>
         codes.every((code) => code.scrollWidth <= code.clientWidth && code.clientWidth > 175),
       ),
+  );
+  await page.locator('[data-mechanism="priority"]').click();
+  const source = page.locator("#room-source a");
+  await source.focus();
+  await page.waitForResponse((r) => r.url().endsWith(path));
+  assert.equal(await source.evaluate((link) => document.activeElement === link), true);
+  assert.equal(
+    await page.locator("#how-dialog").evaluate((el) => el.clientWidth === el.scrollWidth),
+    true,
   );
   await page.locator('[data-room="intake"]').click();
   await page.keyboard.press("Escape");
@@ -273,16 +314,84 @@ async function queueFrames(h: P4Harness) {
     await page.locator("#file-location").textContent(),
     "File location: Central registry",
   );
+  await page.locator(".how-link").click();
+  view.application.status = "awaiting_signature";
+  view.application.signatureDueAt = view.capturedAt + 15500;
+  await page.getByText("Preparing the signature desk…").waitFor({ state: "attached" });
+  assert.equal(await page.locator("#how-dialog .return-sign").isVisible(), false);
+  const nudge = page.locator("#signature-nudge");
+  const back = page.locator("#how-dialog .return-sign");
+  await page.clock.fastForward(16000);
+  assert.equal(await nudge.isVisible(), false, "No reminder before signing is available");
+  view.journey.signatureReady = true;
+  await back.waitFor();
+  await page.clock.fastForward(12000);
+  await page.waitForResponse((r) => r.url().endsWith(path));
+  assert.equal(await nudge.isVisible(), false, "The player gets time to read");
+  await page.clock.fastForward(3000);
+  assert.equal(await nudge.isVisible(), true, "Polls must not restart the signature timer");
+  assert.equal(
+    await back.evaluate((el) => el.getAnimations().length),
+    0,
+    "Reduced motion keeps a static highlight",
+  );
+  await back.click();
+  await page.waitForSelector("#sign:focus");
+  assert.equal(await page.locator("#deadline").textContent(), "Sign within 16s");
+  await page.locator("#withdraw").focus();
+  await nudge.press("Enter");
+  await page.waitForSelector("#sign:focus");
+  assert.equal(await page.locator("#sign").evaluate((el) => el.getAnimations().length), 0);
+  assert.deepEqual(writes, [], "The reminder can focus approval but cannot sign");
+  assert.equal(await page.locator("#paper-journey [aria-current]").textContent(), "Sign");
   view.application.status = "reflecting";
   view.application.signatureRecorded = true;
   view.application.reflectionDueAt = view.capturedAt + 4500;
+  assert.ok(view.journey.paperwork);
+  view.journey.paperwork.notice = "cancelled";
+  view.journey.scene = "reflection";
   await page.getByText("Mandatory reflection · 5s remaining").waitFor();
+  assert.equal(await nudge.isVisible(), false);
   assert.equal(await highlighted.textContent(), "Approval chamber");
+  assert.equal(await page.locator("#signature-line:visible").textContent(), "Signed");
+  assert.equal(await page.locator(".notice-printer.retracted").isVisible(), true);
+  assert.equal(
+    await page.locator("#signature-line").evaluate((el) => el.getAnimations().length),
+    0,
+  );
   view.capturedAt += 5000;
   await page.getByText("Reflection elapsed · awaiting the final stamp").waitFor();
   assert.equal(await page.isChecked("#done"), false);
   view.application.status = "withdrawn";
   await page.waitForSelector("#journey-theatre", { state: "hidden" });
+  const trophy = page.locator(".tick-award");
+  const shower = page.locator("#paper-shower");
+  assert.equal(await trophy.isVisible(), false, "Withdrawal earns no trophy");
+
+  // Watch the final tick, then receive more evidence for the same file.
+  view.application.status = "reflecting";
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.reload();
+  await page.waitForSelector('#office-stage[data-state="reflecting"]');
+  view.application.status = "completed";
+  view.journey.scene = "done";
+  await page.waitForSelector("#office-stage[data-celebrating]");
+  assert.ok(await page.isChecked("#done"));
+  assert.equal(await shower.locator("div:has(i)").count(), 6);
+  const permit = await shower.evaluateHandle((el) => el.getAnimations()[0]);
+  assert.equal(await permit.evaluate((a) => a?.effect?.getTiming().duration), 5000);
+  await receiver.waitFor();
+  const prize = await trophy.boundingBox();
+  const file = await folder.boundingBox();
+  assert.ok(prize && file && prize.x >= 0 && prize.x + prize.width < file.x);
+  assert.equal(await shower.evaluate((el, a) => el.getAnimations()[0] === a, permit), true);
+  await permit.evaluate((a) => a?.finish());
+  await page.waitForSelector("#office-stage[data-celebrating]", { state: "detached" });
+  assert.equal(await shower.locator("i").count(), 0);
+  assert.ok(await trophy.isVisible());
+  await page.reload();
+  await trophy.waitFor();
+  assert.equal(await shower.locator("i").count(), 0, "Restoring a file cannot replay the party");
   assert.deepEqual(writes, []);
 }
 
