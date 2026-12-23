@@ -375,3 +375,9 @@
 
 - Kept one keyboard-accessible inspector for the cards and office. Added direct source links, distinct proof states and expandable run details. Both sets of workflow files are checked against executable TypeScript.
 - Type check, boundaries, all 74 unit tests and local responsive inspection passed. Zero complexity hotspots above 15. The first aggregate lint found an extra closing tag, which was corrected before the rerun.
+
+## P18–P22 · Local acceptance
+
+- Aggregate `pnpm check` passed with 212 tests, zero skipped and 11 compatibility scenarios. Reran lint after temporary workers were cleaned up. No lint warnings.
+- The restart journey recorded 12/12 across 17 distinct local runs and one tick. Verified all disclosures, session recovery, five visitors, local Connect, restore and release package.
+- [Evidence and limits](docs/jury-experience.md#local-acceptance) include the existing SDK deprecation warning. Docker, Cloud and deployment were outside this run.

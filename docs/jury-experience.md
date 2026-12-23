@@ -56,3 +56,20 @@ visiting GitHub. A separate local Chromium pass replayed saved dossiers at
 320, 375, 390, 768 and 1280 pixels. Neither the document nor the open evidence
 dialog overflowed horizontally. At 390 × 844 the sign and completion actions
 and footer count fit together. No live requests were needed.
+
+## Local acceptance
+
+The aggregate `pnpm check` passed with 212 tests, zero skips and 11 compatibility
+scenarios. Type checking, import boundaries, 74 unit tests and lint were also
+checked separately after the final UI refinements. The complexity scan found no
+functions above 15 in runtime, probes or scripts.
+
+The default restart test observed 12 exercised primitives across 17 distinct
+local run IDs, three reports, three consultant calls, four stamps and one
+completion. The browser opened all twelve disclosures and matched each observation
+and run reference to its saved proof. Both prompt visitor loads, one and five,
+passed. The gate included local Connect, database restore and the standalone
+release package. The separate Docker image gate was not run.
+
+The SDK still warns about the existing `optimizeParallelism: false` in
+`journey.ts`. Changing native race behavior is outside this UI change.
