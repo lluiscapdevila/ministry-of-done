@@ -30,10 +30,8 @@ function storage(key: string, value?: string | null): string | null {
     if (value === null) localStorage.removeItem(key);
     else localStorage.setItem(key, value);
   } catch {
-    text(
-      "notice",
-      "Browser storage is unavailable. Keep this tab open to retain your file and retry details.",
-    );
+    notice =
+      "Browser storage is unavailable. Keep this tab open to retain your file and retry details.";
   }
   return null;
 }
@@ -42,6 +40,8 @@ let dossier: Dossier | undefined;
 let busy = false;
 let ready = false;
 let generation = 0;
+let notice = "";
+let readNotice = "";
 let readFailures = 0;
 let pending = parsePending(storage("ministry.pending"));
 if (!pending) storage("ministry.pending", null);
@@ -58,8 +58,9 @@ function render() {
   renderDesk(snapshot, dossier);
   renderOffice(snapshot, dossier);
   renderControls();
-  for (const notice of document.querySelectorAll(".dialog-notice"))
-    notice.textContent = element("notice").textContent;
+  const message = notice || readNotice;
+  text("notice", message);
+  for (const dialog of document.querySelectorAll(".dialog-notice")) dialog.textContent = message;
   renderClerk(
     snapshot?.status === "completed" ? snapshot.id : undefined,
     dossier?.clerk ?? null,
@@ -127,15 +128,34 @@ function clearFile() {
   generation++;
   if (storage("ministry.application") === selected) storage("ministry.application", null);
   readFailures = 0;
+  readNotice = "";
   selected = null;
   snapshot = undefined;
   dossier = undefined;
 }
+function clearPending() {
+  // A sibling tab may have replaced our envelope while the request was in flight.
+  if (
+    pending &&
+    parsePending(storage("ministry.pending"))?.body.commandId === pending.body.commandId
+  )
+    storage("ministry.pending", null);
+  pending = undefined;
+}
 function forget() {
   clearFile();
-  pending = undefined;
-  storage("ministry.pending", null);
-  text("notice", "This session cannot access the saved application.");
+  clearPending();
+  notice = "This session cannot access the saved application.";
+}
+async function send(value: Pending) {
+  const response = await json(value.path, value.body);
+  const body = (await response.json()) as Partial<DeskResult> & { error?: string };
+  if (
+    (response.status >= 500 || response.status === 429) &&
+    !["limit_exhausted", "intake_unavailable"].includes(body.error ?? "")
+  )
+    throw new Error("Unconfirmed command");
+  return { response, body };
 }
 async function submit(value: Pending) {
   if (!ready || busy) return;
@@ -144,32 +164,23 @@ async function submit(value: Pending) {
   pending = value;
   storage("ministry.pending", JSON.stringify(value));
   busy = true;
-  text("notice", "");
+  notice = "";
   render();
   try {
-    const response = await json(value.path, value.body);
-    const body = (await response.json()) as Partial<DeskResult> & { error?: string };
-    if (
-      (response.status >= 500 || response.status === 429) &&
-      !["limit_exhausted", "intake_unavailable"].includes(body.error ?? "")
-    )
-      throw new Error("Unconfirmed command");
-    pending = undefined;
-    storage("ministry.pending", null);
+    const { response, body } = await send(value);
+    clearPending();
     if (response.status === 401) {
       await recoverSession();
       return;
     }
     if (body.application) remember(body.application);
     if (!response.ok)
-      text(
-        "notice",
+      notice =
         body.error === "intake_unavailable"
           ? "The Ministry is temporarily closed to new applications. Please try again later."
-          : (body.error ?? body.receipt?.outcome ?? "Request could not be accepted."),
-      );
+          : (body.error ?? body.receipt?.outcome ?? "Request could not be accepted.");
   } catch {
-    text("notice", "The response could not be confirmed. Retry uses the same command ID.");
+    notice = "The response could not be confirmed. Retry uses the same command ID.";
   } finally {
     busy = false;
     if (pending) navigation.closeAll();
@@ -181,21 +192,23 @@ async function refresh() {
   if (!selected || busy) return;
   const requestedId = selected,
     requestedGeneration = generation;
+  const isCurrent = () => selected === requestedId && requestedGeneration === generation;
   try {
     const response = await json(`/api/applications/${requestedId}/evidence`);
     const value = response.ok ? ((await response.json()) as Dossier) : undefined;
-    if (selected !== requestedId || requestedGeneration !== generation) return;
+    if (!isCurrent()) return;
+    readNotice = "";
     readFailures = response.ok ? 0 : readFailures + 1;
     if (response.status === 401) return recoverSession();
     if (response.status === 404) forget();
     else if (value && remember(value.application)) dossier = value;
     else if (!response.ok)
-      text("notice", "The dossier is temporarily unavailable. The desk will reconnect.");
+      readNotice = "The dossier is temporarily unavailable. The desk will reconnect.";
     render();
   } catch {
-    if (selected === requestedId && requestedGeneration === generation) {
+    if (isCurrent()) {
       readFailures++;
-      text("notice", "Connection interrupted. The desk will reconnect.");
+      readNotice = "Connection interrupted. The desk will reconnect.";
       render();
     }
   }
@@ -235,7 +248,7 @@ withdrawButton.addEventListener("click", () => command("withdrawal"));
 inquiryButton.addEventListener("click", () => command("inquiries"));
 replayButton.addEventListener("click", () => {
   if (requestUnavailable() || snapshot?.status !== "completed") return;
-  text("notice", "");
+  notice = "";
   clearFile();
   selector.value = deskProfiles[0];
   render();
@@ -254,10 +267,8 @@ async function openSession() {
     throw new Error("The browser did not retain the secure session");
   if (result.created && (selected || pending)) {
     forget();
-    text(
-      "notice",
-      "The session changed. Start a new application; previous requests cannot be retried under a new identity.",
-    );
+    notice =
+      "The session changed. Start a new application; previous requests cannot be retried under a new identity.";
   }
 }
 async function recoverSession() {
@@ -267,12 +278,10 @@ async function recoverSession() {
   try {
     await openSession();
     ready = true;
-    text(
-      "notice",
-      "This session cannot access the saved application. A new session is ready for a new application.",
-    );
+    notice =
+      "This session cannot access the saved application. A new session is ready for a new application.";
   } catch {
-    text("notice", "The session could not be restored. Reload to try again.");
+    notice = "The session could not be restored. Reload to try again.";
   }
   render();
   return ready;
@@ -286,6 +295,6 @@ async function initialize() {
 }
 render();
 void initialize().catch(() => {
-  text("notice", "The desk could not establish a session. Reload to try again.");
+  notice = "The desk could not establish a session. Reload to try again.";
   render();
 });

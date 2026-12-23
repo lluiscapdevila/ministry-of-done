@@ -5,7 +5,6 @@ export function deskNavigation() {
   const menu = element("desk-menu"),
     toggle = element<HTMLButtonElement>("menu-toggle");
   const dialogs = Array.from(document.querySelectorAll<HTMLDialogElement>("dialog"));
-  const returnTargets = new Map<HTMLDialogElement, HTMLElement>();
   let current: string | undefined;
   function closeMenu() {
     menu.hidden = true;
@@ -18,7 +17,9 @@ export function deskNavigation() {
   function open(id: string, trigger: HTMLElement) {
     closeAll();
     const dialog = element<HTMLDialogElement>(id);
-    returnTargets.set(dialog, menu.contains(trigger) ? toggle : trigger);
+    // Give native focus restoration a visible opener even after hiding the menu.
+    const opener = menu.contains(trigger) ? toggle : trigger;
+    opener.focus({ preventScroll: true });
     dialog.showModal();
     dialog.scrollTop = 0;
     if (trigger.dataset.focus) element(trigger.dataset.focus).focus();
@@ -51,8 +52,8 @@ export function deskNavigation() {
     back.textContent = "Return to sign";
     back.hidden = true;
     back.addEventListener("click", () => {
-      returnTargets.set(dialog, sign);
       dialog.close();
+      sign.focus();
     });
     dialog.querySelector("[data-close]")?.before(back);
     return back;
@@ -82,14 +83,9 @@ export function deskNavigation() {
       .querySelector<HTMLButtonElement>("[data-close]")
       ?.addEventListener("click", () => dialog.close());
     dialog.addEventListener("close", () => {
-      if (dialogs.some((item) => item.open)) return;
-      const target = returnTargets.get(dialog);
-      if (
-        target?.getClientRects().length &&
-        !(target instanceof HTMLButtonElement && target.disabled)
-      )
-        target.focus();
-      else element("application-heading").focus();
+      // A delayed close event must never steal a newer keyboard selection.
+      if (document.activeElement === document.body && !dialogs.some((item) => item.open))
+        element("application-heading").focus();
     });
   }
   return {

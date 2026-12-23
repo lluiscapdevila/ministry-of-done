@@ -34,6 +34,19 @@ export async function exploreOffice(page: Page) {
     assert.equal(await page.locator("#archive-dialog").isVisible(), true);
     await page.keyboard.press("Escape");
     await page.waitForSelector("#old-cabinet:focus");
+    await page.locator("#old-cabinet").press("Enter");
+    const focus = await page.evaluate(async () => {
+      const dialog = document.querySelector<HTMLDialogElement>("#archive-dialog");
+      if (!dialog?.open) throw new Error("Missing archive");
+      const closed = new Promise<void>((resolve) =>
+        dialog.addEventListener("close", () => resolve(), { once: true }),
+      );
+      dialog.close();
+      document.getElementById("try-tick")?.focus();
+      await closed;
+      return document.activeElement?.id;
+    });
+    assert.equal(focus, "try-tick", "Delayed close must respect a newer keyboard selection");
     await page.locator("#try-tick").press("Enter");
     assert.match((await page.locator("#journey-quote").textContent()) ?? "", /Incident of 1987/);
     assert.equal(await page.isChecked("#done"), false);
