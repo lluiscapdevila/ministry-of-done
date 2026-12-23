@@ -4,7 +4,7 @@
 <body>
 <a class="skip-link" href="#application-heading">Skip to application</a>
 <main class="ministry-screen">
-  <header class="app-header"><div class="identity"><span class="crest" aria-hidden="true">M</span><span class="wordmark">MINISTRY OF DONE</span></div><button class="how-link" type="button" data-open="how-dialog">How it works <span id="proof-progress"></span></button><button id="menu-toggle" class="menu-toggle" type="button" aria-label="Open Ministry menu" aria-controls="desk-menu" aria-expanded="false">···</button><nav id="desk-menu" aria-label="Ministry options" hidden><button type="button" id="open-case" data-open="case-dialog">Case file</button><button type="button" id="open-cases" data-open="cases-dialog">Other cases</button><button type="button" id="open-how" data-open="how-dialog">How it works</button></nav></header>
+  <header class="app-header"><div class="identity"><span class="crest" aria-hidden="true">M</span><span class="wordmark">MINISTRY OF DONE</span></div><button id="menu-toggle" class="menu-toggle" type="button" aria-label="Open Ministry menu" aria-controls="desk-menu" aria-expanded="false">···</button><nav id="desk-menu" aria-label="Ministry options" hidden><button type="button" id="open-case" data-open="case-dialog">Case file</button><button type="button" id="open-cases" data-open="cases-dialog">Other cases</button><button type="button" id="open-how" data-open="how-dialog">How it works</button></nav></header>
   <div class="desk-floor">
   <div class="playfield">
   <div class="office-frame">
@@ -85,6 +85,14 @@
       <span id="queue-status" class="visually-hidden"></span>
     </div>
   </div>
+  <button id="workflow-button" class="how-link" type="button" data-open="how-dialog" aria-haspopup="dialog" aria-controls="how-dialog">
+    <svg class="gear" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path fill-rule="evenodd" d="M9 1h6v3h2l2-2 3 3-2 2v2h3v6h-3v2l2 2-3 3-2-2h-2v3H9v-3H7l-2 2-3-3 2-2v-2H1V9h3V7L2 5l3-3 2 2h2zM9 8v1H8v6h1v1h6v-1h1V9h-1V8z"/>
+    </svg>
+    <span class="workflow-copy"><strong>How it works</strong><span id="workflow-hint">Explore the full workflow</span></span>
+    <span class="workflow-meter"><span id="proof-progress">12 Inngest primitives</span><span id="proof-lights" aria-hidden="true"></span></span>
+    <svg class="workflow-arrow" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 10h13l-6-6h5l8 8-8 8H9l6-6H2z"/></svg>
+  </button>
   </div>
   <span id="file-location" class="visually-hidden" role="status"></span>
   <div class="paper-position">

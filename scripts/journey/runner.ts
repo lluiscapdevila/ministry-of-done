@@ -180,6 +180,10 @@ export async function runDefaultJourney(h: P4Harness) {
     path: join(h.services.logDirectory, "journey-completion.png"),
     fullPage: true,
   });
+  assert.equal(
+    await page.locator('#workflow-button.complete [data-proof="Exercised"]').count(),
+    12,
+  );
   await page.locator(".how-link").click();
   await page.locator("#evidence-heading").click();
   assert.equal(await page.locator('.primitive[data-exercised="true"]').count(), 12);

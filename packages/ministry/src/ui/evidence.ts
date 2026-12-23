@@ -1,6 +1,6 @@
 import { date, element, list, node, text } from "./dom.js";
 import type { Dossier } from "./dossier-contracts.js";
-import { proofState } from "./journey-model.js";
+import { progress, proofState, signatureAvailable } from "./journey-model.js";
 import { type PrimitiveId, primitiveCatalog } from "./primitives.js";
 
 export function primitiveEvidence(view: Dossier) {
@@ -111,4 +111,52 @@ export function renderEvidence(view: Dossier | undefined) {
       return item;
     }),
   );
+}
+
+function hint(view?: Dossier) {
+  if (!view?.journey) return "Explore the full workflow";
+  if (view.application.status === "awaiting_signature" && signatureAvailable(view))
+    return "See the signature wait";
+  if (view.application.status === "completed") return "Inspect the receipts";
+  return "Trace this file end to end";
+}
+
+// The lamps have fixed catalog positions. A late receipt can fill a gap out of order.
+export function workflowPanel(cards: ReadonlyMap<PrimitiveId, HTMLButtonElement>) {
+  const button = element("workflow-button");
+  const lights = primitiveCatalog.map(({ id }) => {
+    const light = node("i", "");
+    light.dataset.light = id;
+    element("proof-lights").append(light);
+    const card = cards.get(id);
+    const label = card?.querySelector(".implemented");
+    if (!card || !label) throw new Error("Missing primitive card");
+    return { id, light, card, label };
+  });
+  let previousFile: string | undefined;
+  return (view?: Dossier) => {
+    const tally = progress(view);
+    const animate = !!view && view.application.id === previousFile && !document.hidden;
+    previousFile = view?.application.id;
+    text("workflow-hint", hint(view));
+    text("proof-progress", tally.label);
+    element("proof-progress").classList.toggle("complete", tally.complete);
+    if (tally.complete !== button.classList.contains("complete")) {
+      button.classList.toggle("complete", tally.complete);
+      button.classList.toggle("new-proof", animate && tally.complete);
+    }
+    text("mechanism-count", tally.count);
+    text(
+      "mechanism-label",
+      view?.journey ? "exercised in this file" : "primitives in this workflow",
+    );
+    for (const { id, card, label, light } of lights) {
+      const state = proofState(view, id);
+      if (card.dataset.proof === state) continue;
+      card.dataset.proof = state;
+      label.textContent = state;
+      light.dataset.proof = state;
+      light.classList.toggle("new-proof", animate && state === "Exercised");
+    }
+  };
 }

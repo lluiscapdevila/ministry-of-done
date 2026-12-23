@@ -117,6 +117,7 @@ async function queueFrames(h: P4Harness) {
   assert.ok(view.journey);
   view.application.status = "reviewing";
   view.journey.scene = "minister";
+  for (const proof of view.journey.proofs) proof.exercised = false;
   const queue: StampQueue = {
     first: "active",
     routine: "waiting",
@@ -156,14 +157,27 @@ async function queueFrames(h: P4Harness) {
   const paper = await page.locator("#application-paper").boundingBox();
   assert.ok(office && paper && office.width > 2.5 * paper.width);
   assert.equal(await page.locator(".playfield #journey-dialogue").isVisible(), true);
+  const workflow = page.locator("#journey-dialogue + #workflow-button");
+  assert.equal(await workflow.isVisible(), true);
+  assert.equal(await workflow.locator("#proof-lights i").count(), 12);
+  assert.equal(await workflow.locator("#proof-progress").textContent(), "0/12 exercised");
+  await workflow.press("Enter");
+  await page.waitForSelector("#how-dialog[open]");
+  await page.keyboard.press("Escape");
+  await page.waitForSelector("#workflow-button:focus");
   await capture("waiting");
   await page.focus("#withdraw");
   const original = await page.locator("#ticket-routine").elementHandle();
+  const steps = view.journey.proofs.find((p) => p.id === "steps");
+  assert.ok(steps);
+  steps.exercised = true;
   queue.minister = "waiting";
   queue.other = "stamped";
   await page.waitForSelector('#ticket-other[data-state="stamped"]');
   assert.match((await page.locator("#parallel-note").textContent()) ?? "", /B1 finished/);
   assert.equal(await page.locator('#records-lane [data-state="stamped"]').count(), 0);
+  const lamp = workflow.locator('[data-light="steps"].new-proof');
+  assert.equal(await lamp.evaluate((el) => getComputedStyle(el).animationName), "light-up");
   await capture("urgent");
   await page.waitForResponse((r) => r.url().endsWith(path));
   assert.equal(
@@ -184,6 +198,7 @@ async function queueFrames(h: P4Harness) {
     ),
     0,
   );
+  assert.equal(await workflow.locator(".new-proof").count(), 0, "no replay on restore");
   const folder = page.locator("#travel-folder");
   assert.equal(await folder.isVisible(), false, "restoring a file skips the walk");
   assert.equal(await page.locator("#staff > g").count(), 6);
@@ -243,6 +258,13 @@ async function queueFrames(h: P4Harness) {
   concurrency.exercised = true;
   view.journey.scene = "ink";
   await page.waitForSelector('[data-lead="minister"]');
+  assert.equal(await workflow.locator("#proof-progress").textContent(), "2/12 exercised");
+  const earned = workflow.locator('[data-light="concurrency"][data-proof="Exercised"]');
+  assert.equal(await earned.evaluate((el) => el.getAnimations().length), 0);
+  assert.equal(
+    await workflow.locator('[data-light="priority"][data-proof="Exercised"]').count(),
+    0,
+  );
   const x = (job: string) =>
     page.locator(`#ticket-${job}`).evaluate((el) => el.getBoundingClientRect().left);
   const ministerFirst = async () => (await x("minister")) < (await x("routine"));

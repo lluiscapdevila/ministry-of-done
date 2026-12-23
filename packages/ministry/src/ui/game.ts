@@ -1,7 +1,7 @@
 import type { DeskSnapshot } from "./contracts.js";
 import { element, list, node, text } from "./dom.js";
 import type { Dossier } from "./dossier-contracts.js";
-import { primitiveEvidence } from "./evidence.js";
+import { primitiveEvidence, workflowPanel } from "./evidence.js";
 import {
   fileRoom,
   gameCounters,
@@ -11,7 +11,6 @@ import {
   rooms,
   stations,
 } from "./game-model.js";
-import { progress, proofState } from "./journey-model.js";
 import { terminalStatus } from "./paper-model.js";
 import { type PrimitiveId, primitiveCatalog, type RoomId } from "./primitives.js";
 
@@ -246,6 +245,7 @@ export function officeGame() {
     selectedPrimitive = undefined;
     render();
   });
+  const renderProofs = workflowPanel(primitiveButtons);
   function renderSelection(activeRoom: RoomId) {
     for (const [id, button] of roomButtons) {
       const selected = id === selectedRoom;
@@ -329,20 +329,7 @@ export function officeGame() {
         ? `${current.status === "completed" ? "One checkbox ticked" : current.status.replaceAll("_", " ")} · ${current.reports.length} department reports · ${evidence?.facts.stamps ?? 0} stamps`
         : "One checkbox. An entire ministry.",
     );
-    const tally = progress(evidence);
-    text("proof-progress", tally.label);
-    element("proof-progress").classList.toggle("complete", tally.complete);
-    text("mechanism-count", tally.count);
-    text(
-      "mechanism-label",
-      evidence?.journey ? "exercised in this file" : "primitives in this workflow",
-    );
-    for (const [id, button] of primitiveButtons) {
-      const label = button.querySelector(".implemented");
-      const state = proofState(evidence, id);
-      button.dataset.proof = state;
-      if (label && label.textContent !== state) label.textContent = state;
-    }
+    renderProofs(evidence);
     const activeRoom = fileRoom(current, evidence?.journey?.scene);
     if (following) selectedRoom = activeRoom;
     renderSelection(activeRoom);

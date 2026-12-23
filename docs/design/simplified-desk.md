@@ -14,7 +14,7 @@ Accepted presentation scope, 2026-12-01. Implements the approved desktop arrival
 | Rejected/withdrawn/expired/failed | Explicit closed outcome, unticked Done and **New application**. |
 | Unconfirmed command | **Retry last request** reuses the saved command ID, including across reload. It is exposed outside dialogs. |
 
-The office takes the larger column with the speaker underneath. The paper is a compact action panel. **How it works** and the proof count stay in the header. See [the presentation decision](../decisions/0017-office-dialogue.md). At widths of 880 px and below the map sits above the paper. Its green FILE HERE badge and room outline reflect the current file, independently of any department selected in How it works. The location is announced as text. Reduced motion skips the transition. The menu, detailed explorer and twelve primitive cards remain available without extra steps on the paper.
+The office takes the larger column with the speaker underneath. The paper is a compact action panel. The full-width **How it works** button sits below the dialogue. Its twelve lights follow the primitive catalog in order. Only saved proofs light them, and only a completed file with all twelve proofs turns the button gold. See [the presentation decision](../decisions/0017-office-dialogue.md). At widths of 880 px and below the map sits above the paper. Its green FILE HERE badge and room outline reflect the current file, independently of any department selected in How it works. The location is announced as text. Reduced motion skips the transition. The menu, detailed explorer and twelve primitive cards remain available without extra steps on the paper.
 
 ## Jury refinements
 
