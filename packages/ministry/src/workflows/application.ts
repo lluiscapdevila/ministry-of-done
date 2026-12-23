@@ -5,30 +5,14 @@ import type { Recovery } from "../adapters/postgres/recovery.js";
 import { CommandError, type EffectContext } from "../application/contracts.js";
 import { isTerminal } from "../domain/model.js";
 import type { DeskHooks } from "../testing/desk-hooks.js";
-import type { V2Signal } from "./contracts.js";
 import { type createDeskClient, workflowPolicy } from "./desk-client.js";
 import {
-  type ApplicationSignal,
   applicationRequested,
   applicationResumed,
   applicationSigned,
   applicationWithdrawn,
 } from "./events.js";
-
-export function recordWorkflowFailure(
-  api: CommandApi,
-  signal: ApplicationSignal | V2Signal,
-  runId: string,
-) {
-  return api.perform(
-    {
-      applicationId: signal.applicationId,
-      workflowVersion: signal.workflowVersion,
-      effectName: `workflow-failed-${runId.toLowerCase()}`,
-    },
-    { kind: "fail", reason: "workflow_failed", triggerReceiptId: signal.receiptId },
-  );
-}
+import { recordWorkflowFailure } from "./work.js";
 
 export const signalSchema = z.strictObject({
   applicationId: z.string().uuid(),

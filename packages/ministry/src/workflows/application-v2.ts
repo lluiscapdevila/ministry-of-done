@@ -5,7 +5,6 @@ import type { WorkflowLedger } from "../adapters/postgres/workflow-ledger.js";
 import type { Application } from "../domain/model.js";
 import { isTerminal } from "../domain/model.js";
 import type { DeskHooks } from "../testing/desk-hooks.js";
-import { recordWorkflowFailure } from "./application.js";
 import { correlationV2, parseEvent, type V2Signal, v2SignalSchema } from "./contracts.js";
 import { type createDeskClient, workflowPolicy } from "./desk-client.js";
 import {
@@ -16,6 +15,7 @@ import {
   signedV2,
   withdrawnV2,
 } from "./events.js";
+import { recordWorkflowFailure } from "./work.js";
 
 type Steps = GetStepTools<ReturnType<typeof createDeskClient>>;
 type Context = { applicationId: string; workflowVersion: "v2" };

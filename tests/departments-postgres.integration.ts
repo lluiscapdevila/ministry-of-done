@@ -23,9 +23,9 @@ import {
   requestApplication,
 } from "../packages/ministry/src/domain/model.js";
 import { transition } from "../packages/ministry/src/domain/transitions.js";
-import { recordWorkflowFailure } from "../packages/ministry/src/workflows/application.js";
 import { recordJourneyFailure } from "../packages/ministry/src/workflows/journey.js";
 import { assessConsultation } from "../packages/ministry/src/workflows/journey-review.js";
+import { recordWorkflowFailure } from "../packages/ministry/src/workflows/work.js";
 import { LocalServices, root, waitFor } from "../scripts/local-services.js";
 
 import { countQueries } from "./query-counts.js";
