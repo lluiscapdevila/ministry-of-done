@@ -21,15 +21,16 @@ export function primitiveEvidence(view: Dossier) {
       ? `${view.clerk.acceptedScores} score acknowledgements; fixture mode`
       : "No clerk evidence yet",
   };
-  return primitiveCatalog.map((primitive) => ({
-    ...primitive,
-    state: proofState(view, primitive.id),
-    command: view.journey ? "pnpm demo:journey" : primitive.command,
-    observation:
-      view.journey?.proofs.find((p) => p.id === primitive.id)?.summary ??
-      observations[primitive.id],
-    proof: view.journey?.proofs.find((p) => p.id === primitive.id),
-  }));
+  return primitiveCatalog.map((primitive) => {
+    const proof = view.journey?.proofs.find((p) => p.id === primitive.id);
+    return {
+      ...primitive,
+      state: proofState(view, primitive.id),
+      command: view.journey ? "pnpm demo:journey" : primitive.command,
+      observation: proof?.summary ?? observations[primitive.id],
+      proof,
+    };
+  });
 }
 const labels: Record<string, string> = {
   requested: "Application filed",
@@ -111,6 +112,7 @@ export function renderEvidence(view: Dossier | undefined) {
       return item;
     }),
   );
+  return primitives;
 }
 
 function hint(view?: Dossier) {

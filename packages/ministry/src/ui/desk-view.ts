@@ -1,7 +1,6 @@
 import type { DeskSnapshot } from "./contracts.js";
 import { date, element, list, node, text } from "./dom.js";
 import type { Dossier } from "./dossier-contracts.js";
-import { renderEvidence } from "./evidence.js";
 import { journeyBeat, tickCost } from "./journey-model.js";
 import { renderJourneyBeat } from "./journey-view.js";
 import { paperFor } from "./paper-model.js";
@@ -52,7 +51,6 @@ export function renderDesk(snapshot: DeskSnapshot | undefined, dossier: Dossier 
   renderReports(snapshot, dossier);
   renderDeadline(snapshot, dossier);
   renderCertificate(dossier);
-  renderEvidence(dossier);
   renderJourneyBeat(dossier, !!snapshot, beat);
 }
 function renderJourney(snapshot: DeskSnapshot | undefined) {
@@ -85,15 +83,9 @@ function renderReports(snapshot: DeskSnapshot | undefined, dossier: Dossier | un
           proof = dossier?.departments.find((row) => row.id === department);
         const item = node("li", "", "department");
         item.dataset.department = department;
-        const state = report ? (report.approved ? "Recorded" : "Declined") : "Waiting";
-        item.append(
-          node("h3", department),
-          node(
-            "span",
-            state,
-            `department-seal ${report ? (report.approved ? "approved" : "declined") : "waiting"}`,
-          ),
-        );
+        const labels = { approved: "Recorded", declined: "Declined", waiting: "Waiting" } as const;
+        const seal = report ? (report.approved ? "approved" : "declined") : "waiting";
+        item.append(node("h3", department), node("span", labels[seal], `department-seal ${seal}`));
         item.append(
           node(
             "p",
