@@ -13,7 +13,7 @@ You want to tick a box. Legal hires a consultant who disconnects twice. A minist
 1. Choose **Mark as done**. Follow the green **FILE HERE** sign as clerks pass the file from desk to desk. Tap a portrait for a bit of office gossip.
 2. Choose **Sign approval** when the paper arrives. Your signature cancels a reminder. The Ministry observes a mandatory period of reflection before ticking the box.
 
-Open **How it works** at any point. Choose a primitive to see the receipt and source links beneath its card. Expand **Run IDs and verification** for the native run IDs and local command. If the signature becomes available while you’re reading, **Return to sign** takes you back to the form.
+Open **How it works** below the clerk dialogue to enter the **Operations Room**. The mint stage follows your file. Select a stage to inspect its primitives in turn, or pick any card to see its receipt and source links. Expand **Run IDs and verification** for the native run IDs and local command. If the signature becomes available while you’re reading, **Return to sign** takes you back to the form.
 
 The tick can arrive before the last receipts. The counter shows how many primitives this file exercised. **Collect certificate** opens the printable receipt first. The clerk’s explanation and optional clarity rating are further down.
 

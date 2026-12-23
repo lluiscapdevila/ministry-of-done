@@ -818,16 +818,107 @@ dd {
   font-size: 0.75rem;
   color: var(--muted);
 }
-.mechanism-heading {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 22px 0 14px;
+/* Operations Room. Mint tracks the real file. Gold follows the inspector. */
+.operations-header {
+  position: sticky;
+  top: -26px;
+  z-index: 3;
+  background: var(--paper);
+  padding-bottom: 6px;
 }
-.mechanism-heading span {
-  font-size: 0.8125rem;
-  color: var(--muted);
+.operations-header .dialog-header {
+  position: static;
+  margin: 0;
+  padding: 6px 0 12px;
+}
+.operations-header small,
+#room-stage {
+  display: block;
+  color: var(--green);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font:
+    bold 11px / 1.6 ui-monospace,
+    monospace;
+}
+#workflow-route,
+.operations-totals {
+  display: grid;
+  border-radius: 5px;
+  text-align: center;
+}
+#workflow-route {
+  margin: 0;
+  border: 0;
+  min-width: 0;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  background: #19273c;
+  gap: 18px;
+  padding: 10px;
+}
+#workflow-route button {
+  position: relative;
+  padding: 0;
+  color: #fff9e9;
+  background: #30425d;
+  border-color: #687a94;
+  font:
+    bold 14px / 1.3 system-ui,
+    sans-serif;
+  box-shadow: 0 3px #101a2a;
+}
+#workflow-route button:not(:last-child)::after {
+  content: "›";
+  color: #e6cd91;
+  position: absolute;
+  left: 100%;
+  width: 20px;
+  top: 50%;
+  translate: 0 -50%;
+  font-size: 20px;
+}
+#workflow-route .reached::before {
+  content: "✓ ";
+  color: #95efc0;
+}
+#workflow-route .current {
+  color: #112d2b;
+  background: #98f2bb;
+  border-color: #ceffdd;
+  box-shadow: 0 3px #409267;
+}
+#workflow-route [aria-pressed="true"] {
+  outline: 3px solid #ffcf69;
+  outline-offset: 1px;
+}
+#workflow-route button:focus-visible {
+  text-decoration: underline 2px;
+  text-underline-offset: 4px;
+  outline-color: white;
+}
+.operations-totals {
+  grid-template-columns: 1.3fr 1fr 1fr;
+  border: 1px solid #d5c9ab;
+  background: #f1eddd;
+  padding: 10px 0;
+  color: #4a5160;
+  font-size: 13px;
+}
+.operations-totals div {
+  padding: 0 5px;
+}
+.operations-totals div + div {
+  border-left: 1px solid #d5c9ab;
+}
+.operations-totals strong {
+  display: block;
+  font:
+    bold 20px / 1.35 ui-monospace,
+    monospace;
+  color: var(--ink);
+}
+#file-outcome {
+  margin-bottom: 20px;
 }
 .primitive-board {
   display: grid;
@@ -848,12 +939,14 @@ dd {
   #primitive-board {
     grid-template-columns: 1fr;
   }
+}
+@media (max-width: 470px), (min-width: 830px) {
   .primitive-card {
     grid-template-columns: 20px minmax(0, 1fr) auto;
     gap: 2px 6px;
     padding: 9px;
   }
-  .primitive-card code {
+  #primitive-board .primitive-card code {
     grid-column: 2 / -1;
   }
   .primitive-card .implemented {
@@ -2329,7 +2422,7 @@ pre {
   }
 }
 #how-dialog {
-  scroll-padding-top: 82px;
+  scroll-padding-top: 156px;
 }
 .primitive-card[data-proof="Pending"] .implemented {
   background: #fee4b1;
@@ -2350,6 +2443,9 @@ pre {
   background: #f1eddd;
   border-left: 4px solid var(--green);
   overflow-wrap: anywhere;
+}
+#primitive-board #room-inspector {
+  margin-top: 0;
 }
 #room-title {
   margin: 3px 0;
@@ -2379,7 +2475,34 @@ pre {
 }
 @media (max-width: 640px) {
   #how-dialog {
-    scroll-padding-top: 106px;
+    scroll-padding-top: 176px;
+    padding: 12px;
+  }
+  .operations-header {
+    top: -12px;
+  }
+  #workflow-route {
+    gap: 8px;
+    padding: 7px;
+  }
+  #workflow-route button {
+    font-size: clamp(11px, 3vw, 14px);
+  }
+  #workflow-route button:not(:last-child)::after {
+    width: 10px;
+    font-size: 14px;
+  }
+  #workflow-route .reached::before {
+    content: "";
+  }
+  #workflow-route .reached {
+    border-bottom: 2px solid #95efc0;
+  }
+  .operations-totals {
+    font-size: 11px;
+  }
+  .operations-totals strong {
+    font-size: 16px;
   }
   #room-inspector {
     padding: 10px;

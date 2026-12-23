@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import type { Page } from "playwright";
 import { defaultJourneyScenario } from "../../packages/ministry/src/testing/journey-scenarios.js";
 import type { Dossier } from "../../packages/ministry/src/ui/dossier-contracts.js";
 import type { RunTrace } from "../local-services.js";
@@ -184,41 +185,7 @@ export async function runDefaultJourney(h: P4Harness) {
     await page.locator('#workflow-button.complete [data-proof="Exercised"]').count(),
     12,
   );
-  await page.locator(".how-link").click();
-  await page.locator("#evidence-heading").click();
-  assert.equal(await page.locator('.primitive[data-exercised="true"]').count(), 12);
-  await page.screenshot({
-    path: join(h.services.logDirectory, "journey-evidence.png"),
-    fullPage: true,
-  });
-  assert.equal(await page.locator("#reports .fine").filter({ hasText: "Reported" }).count(), 3);
-  await page.locator('[data-mechanism="debounce"]').click();
-  assert.match(
-    (await page.locator("#room-activity").textContent()) ?? "",
-    /1 automatic reply · 0 visitor inquiries · 0 visitor replies/,
-  );
-  await page.locator('[data-mechanism="debounce"]').click();
-  for (const proof of completed.journey?.proofs ?? []) {
-    await page.locator(`[data-mechanism="${proof.id}"]`).click();
-    assert.equal(await page.locator("#primitive-board #room-inspector").isVisible(), true);
-    assert.equal(await page.locator("#receipt-detail").isVisible(), false);
-    const links = page.locator("#room-source a");
-    assert.equal(await links.count(), proof.id === "sleep" ? 2 : 1);
-    for (const link of await links.all()) {
-      const url = new URL((await link.getAttribute("href")) ?? "");
-      assert.equal(url.origin, "https://github.com");
-      assert.ok(
-        url.pathname.startsWith(
-          "/lluiscapdevila/ministry-of-done/blob/main/packages/ministry/src/workflows/",
-        ),
-      );
-    }
-    await page.locator("#room-code summary").click();
-    assert.equal(await page.locator("#receipt-detail").isVisible(), true);
-    const detail = await page.locator("#receipt-detail").textContent();
-    assert.ok(detail?.includes("workflows/") && proof.runs.some((run) => detail.includes(run)));
-    assert.equal(await page.locator("#room-observation").textContent(), proof.summary);
-  }
+  await inspectWorkflow(page, completed, h.services.logDirectory);
   await page.keyboard.press("Escape");
   await page.setViewportSize({ width: 390, height: 844 });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -270,4 +237,50 @@ export async function runDefaultJourney(h: P4Harness) {
   );
   await context.close();
   return { id, completed, elapsedMs: Date.now() - started };
+}
+
+async function inspectWorkflow(page: Page, completed: Dossier, logDirectory: string) {
+  await page.locator(".how-link").click();
+  assert.equal(await page.locator("#workflow-route [aria-current]").textContent(), "Done");
+  assert.equal(await page.locator("#workflow-ticks").textContent(), "1");
+  assert.ok(completed.journey);
+  const citedRuns = new Set(completed.journey.proofs.flatMap((p) => p.runs));
+  assert.equal(await page.locator("#workflow-runs").textContent(), String(citedRuns.size));
+  await page.locator("#evidence-heading").click();
+  assert.equal(await page.locator('.primitive[data-exercised="true"]').count(), 12);
+  await page.screenshot({
+    path: join(logDirectory, "journey-evidence.png"),
+    fullPage: true,
+  });
+  assert.equal(await page.locator("#reports .fine").filter({ hasText: "Reported" }).count(), 3);
+  await page.locator('[data-mechanism="debounce"]').click();
+  assert.match(
+    (await page.locator("#room-activity").textContent()) ?? "",
+    /1 automatic reply · 0 visitor inquiries · 0 visitor replies/,
+  );
+  await page.locator('[data-mechanism="debounce"]').click();
+  for (const proof of completed.journey.proofs) {
+    await page.locator(`[data-mechanism="${proof.id}"]`).click();
+    assert.equal(await page.locator("#primitive-board #room-inspector").isVisible(), true);
+    const selected = await page.locator('#workflow-route [aria-pressed="true"]').textContent();
+    assert.ok(selected && (await page.locator("#room-stage").textContent())?.startsWith(selected));
+    assert.equal(await page.locator("#workflow-route [aria-current]").textContent(), "Done");
+    assert.equal(await page.locator("#receipt-detail").isVisible(), false);
+    const links = page.locator("#room-source a");
+    assert.equal(await links.count(), proof.id === "sleep" ? 2 : 1);
+    for (const link of await links.all()) {
+      const url = new URL((await link.getAttribute("href")) ?? "");
+      assert.equal(url.origin, "https://github.com");
+      assert.ok(
+        url.pathname.startsWith(
+          "/lluiscapdevila/ministry-of-done/blob/main/packages/ministry/src/workflows/",
+        ),
+      );
+    }
+    await page.locator("#room-code summary").click();
+    assert.equal(await page.locator("#receipt-detail").isVisible(), true);
+    const detail = await page.locator("#receipt-detail").textContent();
+    assert.ok(detail?.includes("workflows/") && proof.runs.some((run) => detail.includes(run)));
+    assert.equal(await page.locator("#room-observation").textContent(), proof.summary);
+  }
 }

@@ -67,6 +67,13 @@ export function proofState(view: Dossier | undefined, id: PrimitiveId) {
   if (view.journey.proofs.some((p) => p.id === id && p.exercised)) return "Exercised";
   return collectingEvidence(view) ? "Pending" : "Unavailable";
 }
+// One native run may be cited by several different primitives.
+export function distinctRuns(view?: Dossier) {
+  if (!view?.journey || view.journey.truncated) return "—";
+  const runs = view.journey.proofs.flatMap((proof) => proof.runs);
+  return String(new Set(runs).size);
+}
+
 export function progress(view?: Dossier) {
   const total = primitiveCatalog.length;
   if (!view?.journey)

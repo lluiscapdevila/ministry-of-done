@@ -1,6 +1,6 @@
 import { date, element, list, node, text } from "./dom.js";
 import type { Dossier } from "./dossier-contracts.js";
-import { progress, proofState, signatureAvailable } from "./journey-model.js";
+import { distinctRuns, progress, proofState, signatureAvailable } from "./journey-model.js";
 import { type PrimitiveId, primitiveCatalog } from "./primitives.js";
 
 export function primitiveEvidence(view: Dossier) {
@@ -145,6 +145,7 @@ export function workflowPanel(cards: ReadonlyMap<PrimitiveId, HTMLButtonElement>
       button.classList.toggle("complete", tally.complete);
       button.classList.toggle("new-proof", animate && tally.complete);
     }
+    text("workflow-runs", distinctRuns(view));
     text("mechanism-count", tally.count);
     text(
       "mechanism-label",

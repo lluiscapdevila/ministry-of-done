@@ -56,6 +56,7 @@ async function layout(page: Page) {
     "collect",
     "retry",
     "menu-toggle",
+    "workflow-button",
     "withdraw",
     "print-certificate",
     "feedback",

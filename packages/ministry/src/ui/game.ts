@@ -12,7 +12,7 @@ import {
   stations,
 } from "./game-model.js";
 import { terminalStatus } from "./paper-model.js";
-import { type PrimitiveId, primitiveCatalog, type RoomId } from "./primitives.js";
+import { type PrimitiveId, primitiveCatalog, type RoomId, workflowStages } from "./primitives.js";
 
 function staffOffice() {
   const sprite = document.querySelector<SVGGElement>("#clerk-sprite");
@@ -162,6 +162,43 @@ function sourceLinks(files: string[]) {
   );
 }
 
+function stageExplorer(cards: ReadonlyMap<PrimitiveId, HTMLButtonElement>) {
+  const stages = workflowStages.map(({ label, ids }) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = label;
+    button.setAttribute("aria-controls", "primitive-board");
+    element("workflow-route").append(button);
+    const group = ids.map((id) => {
+      const card = cards.get(id);
+      if (!card) throw new Error("Missing stage card");
+      return card;
+    });
+    let index = -1;
+    const next = () => group[(index + 1) % group.length];
+    button.addEventListener("click", () => {
+      const card = next();
+      card?.focus({ preventScroll: true });
+      if (card?.getAttribute("aria-expanded") === "true") card.scrollIntoView({ block: "nearest" });
+      else card?.click();
+    });
+    return (selected?: PrimitiveId) => {
+      index = selected ? ids.indexOf(selected) : -1;
+      button.setAttribute("aria-pressed", String(index >= 0));
+      button.setAttribute(
+        "aria-label",
+        `${label} · Inspect ${next()?.querySelector("strong")?.textContent}`,
+      );
+      if (index >= 0) text("room-stage", `${label} · ${index + 1} of ${ids.length}`);
+    };
+  });
+  return (selected?: PrimitiveId) => {
+    for (const update of stages) update(selected);
+    element("room-stage").hidden = !selected;
+    if (!selected) text("room-stage", "");
+  };
+}
+
 // Exploration changes only the view. Business actions stay in the existing command client.
 export function officeGame() {
   const moveFile = officeMotion();
@@ -246,6 +283,7 @@ export function officeGame() {
     render();
   });
   const renderProofs = workflowPanel(primitiveButtons);
+  const renderStage = stageExplorer(primitiveButtons);
   function renderSelection(activeRoom: RoomId) {
     for (const [id, button] of roomButtons) {
       const selected = id === selectedRoom;
@@ -330,6 +368,8 @@ export function officeGame() {
         : "One checkbox. An entire ministry.",
     );
     renderProofs(evidence);
+    renderStage(selectedPrimitive);
+    text("workflow-ticks", current?.status === "completed" ? "1" : "0");
     const activeRoom = fileRoom(current, evidence?.journey?.scene);
     if (following) selectedRoom = activeRoom;
     renderSelection(activeRoom);

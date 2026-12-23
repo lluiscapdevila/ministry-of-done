@@ -5,12 +5,14 @@ import { renderEvidence } from "./evidence.js";
 import { journeyBeat, tickCost } from "./journey-model.js";
 import { renderJourneyBeat } from "./journey-view.js";
 import { paperFor } from "./paper-model.js";
+import { workflowStages } from "./primitives.js";
 
-element("paper-journey").append(
-  ...Array.from(element("journey").children, (item) =>
-    node("li", item.querySelector("span")?.textContent ?? ""),
-  ),
-);
+for (const [index, stage] of workflowStages.entries()) {
+  const item = node("li", `${String(index + 1).padStart(2, "0")} `);
+  item.append(node("span", stage.label));
+  element("journey").append(item);
+  element("paper-journey").append(node("li", stage.label));
+}
 const stageByStatus: Record<string, number> = {
   queued: 1,
   reviewing: 1,
@@ -56,7 +58,7 @@ export function renderDesk(snapshot: DeskSnapshot | undefined, dossier: Dossier 
 function renderJourney(snapshot: DeskSnapshot | undefined) {
   const current = snapshot ? stageByStatus[snapshot.status] : 0;
   element("paper-journey").hidden = current === undefined;
-  for (const id of ["journey", "paper-journey"])
+  for (const id of ["journey", "paper-journey", "workflow-route"])
     for (const [index, item] of Array.from(element(id).children).entries()) {
       item.classList.toggle("reached", current !== undefined && index < current);
       item.classList.toggle("current", index === current);

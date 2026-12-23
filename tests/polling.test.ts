@@ -3,6 +3,7 @@ import { test } from "node:test";
 import type { Dossier } from "../packages/ministry/src/ui/dossier-contracts.js";
 import { fileRoom, handoffDialogue, roomActivity } from "../packages/ministry/src/ui/game-model.js";
 import {
+  distinctRuns,
   journeyBeat,
   progress,
   proofState,
@@ -10,6 +11,18 @@ import {
   tickCost,
 } from "../packages/ministry/src/ui/journey-model.js";
 import { pollInterval } from "../packages/ministry/src/ui/polling.js";
+import { primitiveCatalog, workflowStages } from "../packages/ministry/src/ui/primitives.js";
+
+test("the five desk stages cover each catalog primitive exactly once", () => {
+  assert.deepEqual(
+    workflowStages.map((s) => s.label),
+    ["Apply", "Review", "Sign", "Reflect", "Done"],
+  );
+  assert.deepEqual(
+    workflowStages.flatMap((s) => s.ids).sort(),
+    primitiveCatalog.map((p) => p.id).sort(),
+  );
+});
 
 function completed(): Dossier {
   return {
@@ -246,10 +259,12 @@ test("the scene describes active work while outcomes and badges require evidence
   view.facts.archived = 3;
   assert.equal(visual(), "archive");
   assert.equal(proofState(view, "batch"), "Pending");
+  assert.equal(distinctRuns(view), "1");
   view.journey.truncated = true;
   view.journey.automaticReplies = null;
   assert.match(roomActivity("registry", view.application, view), /Automatic replies unavailable/);
   assert.equal(proofState(view, "batch"), "Unavailable");
+  assert.equal(distinctRuns(view), "—");
   assert.deepEqual(progress(view), { count: "—", label: "Evidence incomplete", complete: false });
   view.journey.truncated = false;
   view.application.status = "withdrawn";

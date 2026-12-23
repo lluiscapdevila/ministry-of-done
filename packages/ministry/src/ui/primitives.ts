@@ -149,3 +149,15 @@ export const primitiveCatalog = [
 ] as const;
 export type PrimitiveId = (typeof primitiveCatalog)[number]["id"];
 export type RoomId = (typeof primitiveCatalog)[number]["room"];
+
+// Reading order for the desk. A receipt can arrive well after its stage.
+export const workflowStages: readonly { label: string; ids: readonly PrimitiveId[] }[] = [
+  { label: "Apply", ids: ["steps"] },
+  {
+    label: "Review",
+    ids: ["fanout", "invoke", "concurrency", "priority", "throttle", "debounce", "batch"],
+  },
+  { label: "Sign", ids: ["wait"] },
+  { label: "Reflect", ids: ["sleep"] },
+  { label: "Done", ids: ["fail-fast", "evals"] },
+];

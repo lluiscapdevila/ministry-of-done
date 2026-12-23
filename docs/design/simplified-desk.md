@@ -43,7 +43,7 @@ Native modal dialogs preserve keyboard modality and Escape behavior; opening fro
 
 - **Case file:** saved status, progress, department records, inquiry, receipt-derived printable certificate, fixture-clerk explanation/feedback and audit timeline. Collect certificate opens this view at its certificate heading.
 - **Other cases:** all five existing fixed profiles and the existing intake command. Starting another file is allowed only after the current file is terminal. No active file is reset.
-- **How it works:** all twelve native primitives, their source/API/scenario metadata, six explorable departments, follow-file projection, counters and per-file observations. “Implemented in code” remains distinct from runtime verification. Exploration sends no business command; fixture/Cloud limitations remain visible here and in the certificate/clerk record.
+- **[How it works](../decisions/0019-operations-room.md)** opens the Operations Room with the five-stage route, all twelve native primitives, their source/API/scenario metadata, six explorable departments, follow-file projection, counters and per-file observations. “Implemented in code” remains distinct from runtime verification. Exploration sends no business command; fixture/Cloud limitations remain visible here and in the certificate/clerk record.
 
 ## Implementation boundaries and acceptance
 
