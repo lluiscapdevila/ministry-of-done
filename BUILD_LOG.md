@@ -365,3 +365,8 @@
 
 - Added a receipt from dossier facts and separated the closing line from fixture diagnostics. Kept the denied duplicate visible after evaluation.
 - Type check and 74 unit tests passed, including missing timestamps and stale terminal statuses. Native browser journey under verification.
+
+## P21 · Silent office
+
+- Added visual feedback, an optional cabinet and compact phone layout. No audio or changes to workflow timing.
+- The P20 bundled native journey passed 12/12 locally with one completion. P21 type check and Chromium visual queue passed, including reduced-motion reflection.

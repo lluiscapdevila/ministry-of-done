@@ -22,6 +22,10 @@ export async function exploreOffice(page: Page) {
       (await page.locator("#journey-quote").textContent()) ?? "",
       /National Completion Act/,
     );
+    await page.locator("#old-cabinet").press("Enter");
+    assert.equal(await page.locator("#archive-dialog").isVisible(), true);
+    await page.keyboard.press("Escape");
+    await page.waitForSelector("#old-cabinet:focus");
     await page.locator("#try-tick").press("Enter");
     assert.match((await page.locator("#journey-quote").textContent()) ?? "", /Incident of 1987/);
     assert.equal(await page.isChecked("#done"), false);

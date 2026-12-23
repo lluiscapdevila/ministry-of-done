@@ -286,8 +286,17 @@ async function queueFrames(h: P4Harness) {
   view.application.status = "reflecting";
   view.application.signatureRecorded = true;
   view.application.reflectionDueAt = view.capturedAt + 4500;
+  assert.ok(view.journey.paperwork);
+  view.journey.paperwork.notice = "cancelled";
+  view.journey.scene = "reflection";
   await page.getByText("Mandatory reflection · 5s remaining").waitFor();
   assert.equal(await highlighted.textContent(), "Approval chamber");
+  assert.equal(await page.locator("#signature-line:visible").textContent(), "Signed");
+  assert.equal(await page.locator(".notice-printer.retracted").isVisible(), true);
+  assert.equal(
+    await page.locator("#signature-line").evaluate((el) => el.getAnimations().length),
+    0,
+  );
   view.capturedAt += 5000;
   await page.getByText("Reflection elapsed · awaiting the final stamp").waitFor();
   assert.equal(await page.isChecked("#done"), false);

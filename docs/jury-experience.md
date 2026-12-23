@@ -27,3 +27,16 @@ calls and stamps. Elapsed time runs from the application receipt to certificate
 completion. Missing start time omits the duration. A denied duplicate stays
 visible only with its own proof. Collect opens the certificate first. The case
 summary, saved explanation, attribution, feedback and timeline remain below it.
+
+## P21 · Silent office
+
+The cabinet beside Intake opens an optional archived incident report. Approval
+stamps, handwriting and the cancelled notice follow saved state. A brief cheer
+and a call for the next visitor follow completion. Reduced motion keeps the
+poses and words without movement. There is no audio. Narrow screens give the
+map, tracker, primary action and proof link priority over decorative form labels.
+
+The local two-action journey with browser and worker restart exercised all twelve
+primitives, one completion, certificate collection, the receipt and replay.
+The separate visual queue test covered reverse priority, mobile layout and
+reduced-motion signature and cancellation.

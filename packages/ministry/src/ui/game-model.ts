@@ -166,7 +166,7 @@ export function handoffDialogue(room: RoomId, view?: Dossier): [string, string] 
         ? ["Five inquiries.", "One reply. Generous."]
         : ["More paperwork?", "We call it closure."];
     case "clerks":
-      return ["Box ticked.", "Tell the Minister."];
+      return ["Box ticked.", "Credit the Minister."];
   }
 }
 

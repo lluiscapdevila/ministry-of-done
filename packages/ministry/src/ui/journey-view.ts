@@ -177,5 +177,4 @@ export function renderJourneyBeat(
   );
   if (!["goal", "done", "duplicate-pending", "redundancy", "evaluation"].includes(beat.visual))
     element("goal").hidden = true;
-  if (beat.visual === "cancel") element("signature-block").hidden = true;
 }

@@ -6,6 +6,7 @@
 <main class="ministry-screen">
   <header class="app-header"><div class="identity"><span class="crest" aria-hidden="true">M</span><span class="wordmark">MINISTRY OF DONE</span></div><button id="menu-toggle" class="menu-toggle" type="button" aria-label="Open Ministry menu" aria-controls="desk-menu" aria-expanded="false">···</button><nav id="desk-menu" aria-label="Ministry options" hidden><button type="button" id="open-case" data-open="case-dialog">Case file</button><button type="button" id="open-cases" data-open="cases-dialog">Other cases</button><button type="button" id="open-how" data-open="how-dialog">How it works</button></nav></header>
   <div class="desk-floor">
+  <div class="office-frame">
   <div id="office-stage" class="world" data-state="idle" role="img" aria-label="Ministry office map">
     <img class="office-art" src="/assets/ministry.svg" width="960" height="560" alt="">
     <div id="departments"></div>
@@ -49,7 +50,10 @@
       <span id="sender-line" class="clerk-line"></span>
       <span id="receiver-line" class="clerk-line"></span>
     </div>
+    <span class="next-visitor clerk-line" aria-hidden="true">Next!</span>
     <div id="case-marker" class="case-marker" hidden><i></i>FILE HERE</div>
+  </div>
+  <button type="button" id="old-cabinet" aria-label="Inspect the filing cabinet" title="Inspect the filing cabinet" data-open="archive-dialog"><span aria-hidden="true">✦</span></button>
   </div>
   <span id="file-location" class="visually-hidden" role="status"></span>
   <div class="paper-position">
@@ -81,6 +85,14 @@
   </div>
   <footer class="stage-footer"><span>One checkbox. An entire ministry.</span><button class="how-link" type="button" data-open="how-dialog">How it works <span id="proof-progress"></span></button></footer>
 </main>
+<dialog id="archive-dialog" aria-labelledby="archive-heading">
+  <header class="dialog-header"><h2 id="archive-heading">Cabinet 01</h2><button type="button" data-close>Close</button></header>
+  <span class="eyebrow">Incident report · 1987</span>
+  <p>A citizen ticked a box without assistance. For eleven minutes, the Ministry had nothing to do.</p>
+  <p>Parliament acted immediately.</p>
+  <hr>
+  <p class="fine">Oldest pending request · Permission to replace this cabinet.</p>
+</dialog>
 <dialog id="case-dialog" aria-labelledby="case-heading">
   <header class="dialog-header"><h2 id="case-heading">Case file</h2><button type="button" data-close aria-label="Close case file">Close</button></header>
   <p class="dialog-notice" role="status"></p>

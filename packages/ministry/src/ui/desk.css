@@ -240,7 +240,7 @@ p {
 }
 @media (prefers-reduced-motion: no-preference) {
   /* Stagger the reply, then clear both lines when the clerks turn for home. */
-  .world[data-handoff] .clerk-line {
+  .world[data-handoff] #clerk-talk .clerk-line {
     animation: speak calc(var(--trip) * (0.76 - var(--cue))) calc(var(--trip) * var(--cue)) both;
   }
   @keyframes speak {
@@ -397,7 +397,7 @@ p {
   text-transform: uppercase;
 }
 .document-header span:first-child {
-  max-width: 190px;
+  max-width: 240px;
 }
 .document h1 {
   font:
@@ -1762,4 +1762,118 @@ pre {
 #print-certificate {
   background: var(--green);
   color: white;
+}
+.office-frame {
+  position: relative;
+  min-width: 0;
+}
+#old-cabinet {
+  position: absolute;
+  left: 27%;
+  top: 15%;
+  translate: -50% -50%;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #ffe686;
+  font: bold 22px / 1 system-ui;
+  text-shadow:
+    0 1px 2px #312713,
+    0 0 3px #312713;
+}
+#old-cabinet:is(:hover, :focus-visible) span {
+  display: block;
+  scale: 1.35;
+}
+#archive-dialog {
+  width: min(410px, calc(100% - 32px));
+}
+#archive-dialog p:not(.fine) {
+  font:
+    21px / 1.35 Georgia,
+    serif;
+}
+.world[data-state="completed"]:not([data-handoff]) .next-visitor {
+  visibility: visible;
+  left: 13%;
+  bottom: 42%;
+  --tail: 50%;
+  background: #d7ffe0;
+}
+.next-visitor::after {
+  top: 0;
+  transform: translate(-50%, -55%) rotate(225deg);
+}
+.signature-line:not(:empty) {
+  color: #265487;
+  font-family: "Snell Roundhand", "Segoe Script", cursive;
+  font-style: italic;
+}
+.notice-printer.retracted {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .signature-line:not(:empty) {
+    animation: write-name 650ms ease-out;
+  }
+  .document[data-stage="signature"] .stamps .approved {
+    animation: refusal 250ms ease-out backwards;
+  }
+  .document[data-stage="signature"] .approved:nth-child(2) {
+    animation-delay: 120ms;
+  }
+  .document[data-stage="signature"] .approved:nth-child(3) {
+    animation-delay: 240ms;
+  }
+  .goal input:checked::after {
+    animation: refusal 380ms ease-out;
+  }
+  .world[data-state="completed"] #staff .jacket {
+    animation: cheer 350ms steps(3) 2;
+  }
+  @keyframes write-name {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+  @keyframes cheer {
+    50% {
+      translate: 0 -10px;
+    }
+  }
+}
+@media (max-width: 640px) {
+  .document .document-header,
+  .document .paper-footer {
+    display: none;
+  }
+  .paper-position .document {
+    padding: 14px 20px;
+  }
+  #paper-journey {
+    margin-bottom: 10px;
+  }
+  .document[data-stage="completion"] .goal {
+    min-height: 68px;
+    padding: 10px 0;
+  }
+  .document .journey-quote {
+    font-size: 18px;
+  }
+  .document .tick-cost {
+    max-width: 215px;
+    text-wrap: pretty;
+  }
+  .document .secondary-action {
+    margin-top: 5px;
+  }
+  .document .journey-dialogue {
+    margin-bottom: 6px;
+  }
 }
