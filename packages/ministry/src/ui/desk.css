@@ -91,7 +91,7 @@ p {
   position: relative;
   isolation: isolate;
   display: grid;
-  grid-template-rows: 64px 1fr;
+  grid-template-rows: 52px 1fr;
   min-height: 100svh;
   overflow: hidden;
   background: radial-gradient(ellipse at 42% 42%, #364761, var(--office) 75%);
@@ -162,9 +162,9 @@ p {
   width: min(
     1680px,
     calc(100% - 52px),
-    calc(max(600px, (100svh - 202px) * 12 / 7) + var(--side) + 24px)
+    calc(max(550px, (100svh - 246px) * 12 / 7) + var(--side) + 24px)
   );
-  margin: 8px auto 22px;
+  margin: 4px auto 16px;
 }
 .playfield {
   min-width: 0;
@@ -818,16 +818,107 @@ dd {
   font-size: 0.75rem;
   color: var(--muted);
 }
-.mechanism-heading {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 22px 0 14px;
+/* Operations Room. Mint tracks the real file. Gold follows the inspector. */
+.operations-header {
+  position: sticky;
+  top: -26px;
+  z-index: 3;
+  background: var(--paper);
+  padding-bottom: 6px;
 }
-.mechanism-heading span {
-  font-size: 0.8125rem;
-  color: var(--muted);
+.operations-header .dialog-header {
+  position: static;
+  margin: 0;
+  padding: 6px 0 12px;
+}
+.operations-header small,
+#room-stage {
+  display: block;
+  color: var(--green);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font:
+    bold 11px / 1.6 ui-monospace,
+    monospace;
+}
+#workflow-route,
+.operations-totals {
+  display: grid;
+  border-radius: 5px;
+  text-align: center;
+}
+#workflow-route {
+  margin: 0;
+  border: 0;
+  min-width: 0;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  background: #19273c;
+  gap: 18px;
+  padding: 10px;
+}
+#workflow-route button {
+  position: relative;
+  padding: 0;
+  color: #fff9e9;
+  background: #30425d;
+  border-color: #687a94;
+  font:
+    bold 14px / 1.3 system-ui,
+    sans-serif;
+  box-shadow: 0 3px #101a2a;
+}
+#workflow-route button:not(:last-child)::after {
+  content: "›";
+  color: #e6cd91;
+  position: absolute;
+  left: 100%;
+  width: 20px;
+  top: 50%;
+  translate: 0 -50%;
+  font-size: 20px;
+}
+#workflow-route .reached::before {
+  content: "✓ ";
+  color: #95efc0;
+}
+#workflow-route .current {
+  color: #112d2b;
+  background: #98f2bb;
+  border-color: #ceffdd;
+  box-shadow: 0 3px #409267;
+}
+#workflow-route [aria-pressed="true"] {
+  outline: 3px solid #ffcf69;
+  outline-offset: 1px;
+}
+#workflow-route button:focus-visible {
+  text-decoration: underline 2px;
+  text-underline-offset: 4px;
+  outline-color: white;
+}
+.operations-totals {
+  grid-template-columns: 1.3fr 1fr 1fr;
+  border: 1px solid #d5c9ab;
+  background: #f1eddd;
+  padding: 10px 0;
+  color: #4a5160;
+  font-size: 13px;
+}
+.operations-totals div {
+  padding: 0 5px;
+}
+.operations-totals div + div {
+  border-left: 1px solid #d5c9ab;
+}
+.operations-totals strong {
+  display: block;
+  font:
+    bold 20px / 1.35 ui-monospace,
+    monospace;
+  color: var(--ink);
+}
+#file-outcome {
+  margin-bottom: 20px;
 }
 .primitive-board {
   display: grid;
@@ -848,12 +939,14 @@ dd {
   #primitive-board {
     grid-template-columns: 1fr;
   }
+}
+@media (max-width: 470px), (min-width: 830px) {
   .primitive-card {
     grid-template-columns: 20px minmax(0, 1fr) auto;
     gap: 2px 6px;
     padding: 9px;
   }
-  .primitive-card code {
+  #primitive-board .primitive-card code {
     grid-column: 2 / -1;
   }
   .primitive-card .implemented {
@@ -1763,43 +1856,171 @@ pre {
   color: white;
   margin-left: auto;
 }
+/* One control for the entire strip, including the tally and arrow. */
 .how-link {
-  margin-left: auto;
-  background: transparent;
-  color: var(--paper);
-  border: none;
+  display: grid;
+  grid-template-columns: auto 1fr minmax(190px, 32%) auto;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  margin-top: 10px;
+  padding: 9px 16px;
+  text-align: left;
+  background: #263955;
+  color: #ffda88;
+  border: 2px solid currentColor;
+  box-shadow:
+    inset 0 2px #ffffff18,
+    0 4px #122033;
   font:
-    600 14px / 1.4 system-ui,
+    650 14px / 1.3 system-ui,
     sans-serif;
-  padding: 4px 10px;
 }
-.how-link:hover {
-  text-decoration: underline;
+.how-link:hover,
+.how-link:focus-visible {
+  background: #334d72;
+  outline: 2px solid var(--paper);
+  outline-offset: 2px;
 }
-#proof-progress {
-  display: inline-block;
-  margin-left: 6px;
-  border: 1px solid #ffffff50;
-  padding: 4px 9px;
-  border-radius: 4px;
+.how-link:active {
+  translate: 0 2px;
+  box-shadow: 0 2px #122033;
 }
-#proof-progress.complete {
-  background: #9affba;
-  color: #103c2b;
+.gear {
+  width: 34px;
+}
+.workflow-copy,
+.workflow-meter {
+  display: grid;
+  gap: 3px;
+}
+.workflow-copy strong {
+  font-size: 19px;
+  line-height: 1.05;
+  color: var(--paper);
+}
+#workflow-hint {
+  color: #d3def0;
+}
+.workflow-meter {
+  text-align: right;
+  font:
+    750 14px / 1.2 ui-monospace,
+    monospace;
+  gap: 6px;
+}
+#proof-lights {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 4px;
+}
+#proof-lights i {
+  height: 10px;
+  background: #142338;
+  border: 1px solid #8797ad;
+}
+#proof-lights [data-proof="Exercised"] {
+  background: #91f9b9;
+  border-color: #d2ffdf;
+}
+.workflow-arrow {
+  width: 34px;
+  padding: 5px;
+  color: #162438;
+  background: #ffda88;
+  box-shadow: 0 3px #ab7136;
+  border-radius: 2px;
+}
+.how-link.complete {
+  background: #ffda88;
+  color: #182b44;
+  box-shadow:
+    inset 0 3px #ffeeb8,
+    0 4px #96612e;
+}
+.how-link.complete :is(strong, #workflow-hint) {
+  color: inherit;
+}
+.how-link.complete .workflow-arrow {
+  background: #182b44;
+  color: #ffda88;
+}
+.complete #proof-lights [data-proof="Exercised"] {
+  background: #216548;
+  border-color: #194430;
 }
 #proof-progress.complete::before {
   content: "✓ ";
 }
+@media (prefers-reduced-motion: no-preference) {
+  .how-link:is(:hover, :focus-visible) .gear {
+    animation: turn-gear 700ms steps(8);
+  }
+  .how-link .new-proof {
+    animation: light-up 720ms ease-out;
+  }
+  .how-link.new-proof {
+    animation: inspector-ready 780ms ease-out 2;
+  }
+  @keyframes turn-gear {
+    to {
+      rotate: 90deg;
+    }
+  }
+  @keyframes light-up {
+    30% {
+      scale: 1 1.45;
+      background: white;
+      box-shadow: 0 0 12px #9affba;
+    }
+  }
+  @keyframes inspector-ready {
+    40% {
+      box-shadow:
+        0 0 18px #ffda88,
+        inset 0 0 0 3px #fff3cc;
+    }
+  }
+}
+@media (min-width: 881px) and (max-height: 820px) {
+  .journey-dialogue {
+    min-height: 88px;
+    padding-block: 8px;
+  }
+  #portrait {
+    flex-basis: 62px;
+  }
+}
 @media (max-width: 640px) {
   .how-link {
+    grid-template-columns: auto 1fr auto;
+    gap: 3px 9px;
+    margin-top: 8px;
+    padding: 6px 10px;
     font-size: 12px;
-    line-height: 1.15;
   }
-  .how-link #proof-progress {
-    display: block;
-    padding: 2px 6px;
+  .gear {
+    width: 25px;
+  }
+  .workflow-arrow {
+    width: 28px;
+  }
+  .workflow-copy strong {
+    font-size: 16px;
+  }
+  .workflow-meter {
+    grid-area: 2 / 1 / 3 / -1;
+    grid-template-columns: 1fr auto;
+    align-items: center;
     font-size: 11px;
-    margin: 3px 0 0;
+  }
+  #proof-lights {
+    grid-area: 1 / 1;
+    gap: 2px;
+  }
+  #proof-lights i {
+    height: 7px;
   }
   .identity {
     gap: 6px;
@@ -2140,6 +2361,9 @@ pre {
   }
 }
 @media (max-width: 640px) {
+  .ministry-screen {
+    grid-template-rows: 48px 1fr;
+  }
   .document .document-header,
   .document .paper-footer {
     display: none;
@@ -2164,7 +2388,7 @@ pre {
     margin: 0 auto 10px;
   }
   .document .stamps {
-    padding: 10px 0;
+    padding: 5px 0;
   }
   .document .secondary-action {
     margin-top: 5px;
@@ -2173,15 +2397,15 @@ pre {
     margin-bottom: 0;
   }
   .document[data-stage="signature"] .signature-line {
-    height: 29px;
+    height: 25px;
   }
   .document[data-stage="signature"] #deadline {
     margin: 3px 0 7px;
   }
   .journey-dialogue {
     gap: 14px;
-    padding: 10px 12px;
-    min-height: 106px;
+    padding: 8px 12px;
+    min-height: 88px;
   }
   #portrait {
     flex-basis: 52px;
@@ -2198,7 +2422,7 @@ pre {
   }
 }
 #how-dialog {
-  scroll-padding-top: 82px;
+  scroll-padding-top: 156px;
 }
 .primitive-card[data-proof="Pending"] .implemented {
   background: #fee4b1;
@@ -2219,6 +2443,9 @@ pre {
   background: #f1eddd;
   border-left: 4px solid var(--green);
   overflow-wrap: anywhere;
+}
+#primitive-board #room-inspector {
+  margin-top: 0;
 }
 #room-title {
   margin: 3px 0;
@@ -2248,7 +2475,34 @@ pre {
 }
 @media (max-width: 640px) {
   #how-dialog {
-    scroll-padding-top: 106px;
+    scroll-padding-top: 176px;
+    padding: 12px;
+  }
+  .operations-header {
+    top: -12px;
+  }
+  #workflow-route {
+    gap: 8px;
+    padding: 7px;
+  }
+  #workflow-route button {
+    font-size: clamp(11px, 3vw, 14px);
+  }
+  #workflow-route button:not(:last-child)::after {
+    width: 10px;
+    font-size: 14px;
+  }
+  #workflow-route .reached::before {
+    content: "";
+  }
+  #workflow-route .reached {
+    border-bottom: 2px solid #95efc0;
+  }
+  .operations-totals {
+    font-size: 11px;
+  }
+  .operations-totals strong {
+    font-size: 16px;
   }
   #room-inspector {
     padding: 10px;

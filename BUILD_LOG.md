@@ -399,3 +399,10 @@
 - Added a silent office celebration and a lasting award for one completed checkbox. The saved file drives both. See [the decision](docs/decisions/0018-joy-permit.md) and [browser checks](docs/jury-experience.md#completion-celebration).
 - Lint, type check, import boundaries, 74 unit tests, the visual queue regression and the local 12/12 restart journey passed. Maximum measured complexity was 15.
 - Focused validation only. The aggregate, Docker and Cloud gates were not rerun.
+
+## P23–P26 · How it works and the Operations Room
+
+- P23 and P24 put one keyboard-accessible button below the dialogue. Twelve lights share saved proof state with the cards. The gold treatment requires a completed file and all twelve proofs.
+- P25 and P26 connect the five-stage route to the inspector. Current status stays independent of exploration. See [ADR 0019](docs/decisions/0019-operations-room.md) and [browser evidence](docs/jury-experience.md#operations-room).
+- Local `pnpm check` passed with 213 tests and zero skips. The restart journey verified 12/12. The one- and five-visitor journeys, local Connect, restore and release package checks passed. Complexity stayed at or below 15 in all measured groups.
+- The separate Docker image gate, Cloud and live-model checks were not run for this UI change. No push or deployment.

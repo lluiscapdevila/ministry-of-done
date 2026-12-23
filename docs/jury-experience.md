@@ -76,7 +76,7 @@ The SDK still warns about the existing `optimizeParallelism: false` in
 
 ## Office and dialogue follow-up
 
-The header now holds the proof count. At 1360 × 768 the office grew from
+Before the Operations Room, the header held the proof count. At 1360 × 768 the office grew from
 roughly 783 to 944 pixels wide. The paper shrank to 340 pixels. The two
 handoff lines use 24-pixel text at that size and a 16-pixel minimum on phones.
 The optional portrait conversation follows [ADR 0017](decisions/0017-office-dialogue.md).
@@ -111,3 +111,30 @@ The native local restart journey reached 12/12 with reduced motion, a still
 trophy and a usable certificate. A separate Chromium replay with saved local
 evidence showed the celebration ending on its own and reception calling
 “Next!” after the handoff. Layout captures covered 320 to 1440 pixels wide.
+
+## Operations Room
+
+[ADR 0019](decisions/0019-operations-room.md) records the route and evidence
+rules. The full-width button sits below the clerk dialogue. A visitor can
+also reach the same dialog from the menu. Mint follows the saved stage.
+Gold outlines the selected group. Select Review repeatedly to walk through
+the seven primitives between filing and signing.
+
+Local Chromium inspection used saved journey responses. At 1360 × 768 the
+office is about 894 pixels wide, the complete button fits below the dialogue
+and all twelve cards fit in the opening dialog. At 390 × 844 the signature
+action fits below the office and button. Short phones can scroll. Each stage
+and every card's verification details were opened at widths of 320, 390,
+1024 and 1360 pixels without horizontal overflow.
+
+The separate local two-action journey restarted the worker and browser.
+At signature the saved proofs covered 8/12 primitives and cited 13 distinct
+runs. At completion they covered 12/12 and cited 17 distinct runs for one
+tick. These are observations from one run. The browser test derives the
+expected count from that file, opens all twelve cards and compares each
+observation, source and run reference with saved evidence.
+
+The visual queue regression uses intercepted reads to supply late proofs and
+a shared run ID. It checks that a minister passing another file cannot light
+the priority indicator on its own. It also checks keyboard return, reduced
+motion, focus through polls and the shortcut back to the signature.

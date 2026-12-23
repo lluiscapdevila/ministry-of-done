@@ -39,7 +39,22 @@ export async function exploreOffice(page: Page) {
     assert.equal(await page.isChecked("#done"), false);
     assert.equal(await page.locator("#done").isDisabled(), true);
     await openPanel(page, "how");
+    assert.equal(await page.locator("#workflow-runs").textContent(), "—");
+    assert.equal(await page.locator("#workflow-route [aria-current]").textContent(), "Apply");
+    const review = page.getByRole("button", { name: /^Review · Inspect/ });
+    await review.press("Enter");
+    assert.equal(
+      await page.locator(".primitive-card:focus").getAttribute("data-mechanism"),
+      "fanout",
+    );
+    await review.press("Space");
+    assert.equal(
+      await page.locator(".primitive-card:focus").getAttribute("data-mechanism"),
+      "invoke",
+    );
+    assert.equal(await page.locator("#room-stage").textContent(), "Review · 2 of 7");
     await page.locator('[data-room="intake"]').click();
+    assert.equal(await page.locator('#workflow-route [aria-pressed="true"]').count(), 0);
     await page.keyboard.press("ArrowLeft");
     assert.equal(await page.locator("#room-title").textContent(), "Approval chamber");
     await page.keyboard.press("ArrowRight");

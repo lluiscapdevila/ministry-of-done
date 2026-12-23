@@ -117,6 +117,10 @@ async function queueFrames(h: P4Harness) {
   assert.ok(view.journey);
   view.application.status = "reviewing";
   view.journey.scene = "minister";
+  for (const proof of view.journey.proofs) {
+    proof.exercised = false;
+    proof.runs = [];
+  }
   const queue: StampQueue = {
     first: "active",
     routine: "waiting",
@@ -156,14 +160,28 @@ async function queueFrames(h: P4Harness) {
   const paper = await page.locator("#application-paper").boundingBox();
   assert.ok(office && paper && office.width > 2.5 * paper.width);
   assert.equal(await page.locator(".playfield #journey-dialogue").isVisible(), true);
+  const workflow = page.locator("#journey-dialogue + #workflow-button");
+  assert.equal(await workflow.isVisible(), true);
+  assert.equal(await workflow.locator("#proof-lights i").count(), 12);
+  assert.equal(await workflow.locator("#proof-progress").textContent(), "0/12 exercised");
+  await workflow.press("Enter");
+  await page.waitForSelector("#how-dialog[open]");
+  await page.keyboard.press("Escape");
+  await page.waitForSelector("#workflow-button:focus");
   await capture("waiting");
   await page.focus("#withdraw");
   const original = await page.locator("#ticket-routine").elementHandle();
+  const steps = view.journey.proofs.find((p) => p.id === "steps");
+  assert.ok(steps);
+  steps.exercised = true;
+  steps.runs = ["shared-run"];
   queue.minister = "waiting";
   queue.other = "stamped";
   await page.waitForSelector('#ticket-other[data-state="stamped"]');
   assert.match((await page.locator("#parallel-note").textContent()) ?? "", /B1 finished/);
   assert.equal(await page.locator('#records-lane [data-state="stamped"]').count(), 0);
+  const lamp = workflow.locator('[data-light="steps"].new-proof');
+  assert.equal(await lamp.evaluate((el) => getComputedStyle(el).animationName), "light-up");
   await capture("urgent");
   await page.waitForResponse((r) => r.url().endsWith(path));
   assert.equal(
@@ -184,6 +202,7 @@ async function queueFrames(h: P4Harness) {
     ),
     0,
   );
+  assert.equal(await workflow.locator(".new-proof").count(), 0, "no replay on restore");
   const folder = page.locator("#travel-folder");
   assert.equal(await folder.isVisible(), false, "restoring a file skips the walk");
   assert.equal(await page.locator("#staff > g").count(), 6);
@@ -241,8 +260,16 @@ async function queueFrames(h: P4Harness) {
   const concurrency = view.journey.proofs.find((p) => p.id === "concurrency");
   assert.ok(concurrency);
   concurrency.exercised = true;
+  concurrency.runs = ["shared-run", "other-run"];
   view.journey.scene = "ink";
   await page.waitForSelector('[data-lead="minister"]');
+  assert.equal(await workflow.locator("#proof-progress").textContent(), "2/12 exercised");
+  const earned = workflow.locator('[data-light="concurrency"][data-proof="Exercised"]');
+  assert.equal(await earned.evaluate((el) => el.getAnimations().length), 0);
+  assert.equal(
+    await workflow.locator('[data-light="priority"][data-proof="Exercised"]').count(),
+    0,
+  );
   const x = (job: string) =>
     page.locator(`#ticket-${job}`).evaluate((el) => el.getBoundingClientRect().left);
   const ministerFirst = async () => (await x("minister")) < (await x("routine"));
@@ -296,6 +323,9 @@ async function queueFrames(h: P4Harness) {
       ),
   );
   await page.locator('[data-mechanism="priority"]').click();
+  assert.equal(await page.locator("#workflow-runs").textContent(), "2");
+  assert.equal(await page.locator("#workflow-route [aria-pressed=true]").textContent(), "Review");
+  assert.equal(await page.locator("#workflow-ticks").textContent(), "0");
   const source = page.locator("#room-source a");
   await source.focus();
   await page.waitForResponse((r) => r.url().endsWith(path));
@@ -325,6 +355,7 @@ async function queueFrames(h: P4Harness) {
   assert.equal(await nudge.isVisible(), false, "No reminder before signing is available");
   view.journey.signatureReady = true;
   await back.waitFor();
+  assert.equal(await page.locator("#workflow-route [aria-current]").textContent(), "Sign");
   await page.clock.fastForward(12000);
   await page.waitForResponse((r) => r.url().endsWith(path));
   assert.equal(await nudge.isVisible(), false, "The player gets time to read");
@@ -377,6 +408,11 @@ async function queueFrames(h: P4Harness) {
   view.journey.scene = "done";
   await page.waitForSelector("#office-stage[data-celebrating]");
   assert.ok(await page.isChecked("#done"));
+  assert.equal(
+    await page.locator("#workflow-button.complete").count(),
+    0,
+    "a tick alone is not 12/12",
+  );
   assert.equal(await shower.locator("div:has(i)").count(), 6);
   const permit = await shower.evaluateHandle((el) => el.getAnimations()[0]);
   assert.equal(await permit.evaluate((a) => a?.effect?.getTiming().duration), 5000);

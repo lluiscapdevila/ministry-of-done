@@ -45,6 +45,13 @@ export async function privateViewsCleared(page: Page) {
   assert.equal(await page.locator("dialog[open]").count(), 0);
   for (const id of ["tick-cost", "certificate-cost", "receipt-detail"])
     assert.equal(await page.locator(`#${id}`).textContent(), "");
+  assert.equal(
+    await page.locator('#workflow-button.complete, #proof-lights [data-proof="Exercised"]').count(),
+    0,
+  );
+  assert.equal(await page.locator("#workflow-runs").textContent(), "—");
+  assert.equal(await page.locator("#workflow-ticks").textContent(), "0");
+  assert.equal(await page.locator("#room-stage").textContent(), "");
   assert.equal(await page.locator("#certificate-id").textContent(), "");
   assert.equal(await page.locator("#timeline li").count(), 0);
   assert.equal(await page.locator("#primitives li").count(), 0);

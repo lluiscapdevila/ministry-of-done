@@ -14,7 +14,7 @@ Accepted presentation scope, 2026-12-01. Implements the approved desktop arrival
 | Rejected/withdrawn/expired/failed | Explicit closed outcome, unticked Done and **New application**. |
 | Unconfirmed command | **Retry last request** reuses the saved command ID, including across reload. It is exposed outside dialogs. |
 
-The office takes the larger column with the speaker underneath. The paper is a compact action panel. **How it works** and the proof count stay in the header. See [the presentation decision](../decisions/0017-office-dialogue.md). At widths of 880 px and below the map sits above the paper. Its green FILE HERE badge and room outline reflect the current file, independently of any department selected in How it works. The location is announced as text. Reduced motion skips the transition. The menu, detailed explorer and twelve primitive cards remain available without extra steps on the paper.
+The office takes the larger column with the speaker underneath. The paper is a compact action panel. The full-width **How it works** button sits below the dialogue. Its twelve lights follow the primitive catalog in order. Only saved proofs light them, and only a completed file with all twelve proofs turns the button gold. See [the presentation decision](../decisions/0017-office-dialogue.md). At widths of 880 px and below the map sits above the paper. Its green FILE HERE badge and room outline reflect the current file, independently of any department selected in How it works. The location is announced as text. Reduced motion skips the transition. The menu, detailed explorer and twelve primitive cards remain available without extra steps on the paper.
 
 ## Jury refinements
 
@@ -43,7 +43,7 @@ Native modal dialogs preserve keyboard modality and Escape behavior; opening fro
 
 - **Case file:** saved status, progress, department records, inquiry, receipt-derived printable certificate, fixture-clerk explanation/feedback and audit timeline. Collect certificate opens this view at its certificate heading.
 - **Other cases:** all five existing fixed profiles and the existing intake command. Starting another file is allowed only after the current file is terminal. No active file is reset.
-- **How it works:** all twelve native primitives, their source/API/scenario metadata, six explorable departments, follow-file projection, counters and per-file observations. “Implemented in code” remains distinct from runtime verification. Exploration sends no business command; fixture/Cloud limitations remain visible here and in the certificate/clerk record.
+- **[How it works](../decisions/0019-operations-room.md)** opens the Operations Room with the five-stage route, all twelve native primitives, their source/API/scenario metadata, six explorable departments, follow-file projection, counters and per-file observations. “Implemented in code” remains distinct from runtime verification. Exploration sends no business command; fixture/Cloud limitations remain visible here and in the certificate/clerk record.
 
 ## Implementation boundaries and acceptance
 
