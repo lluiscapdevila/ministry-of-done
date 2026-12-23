@@ -54,6 +54,11 @@
     <span class="next-visitor clerk-line" aria-hidden="true">Next!</span>
     <div id="case-marker" class="case-marker" hidden><i></i>FILE HERE</div>
   </div>
+  <div role="status" aria-live="polite">
+    <button id="signature-nudge" type="button" aria-controls="sign" hidden>
+      <span class="summons"><b aria-hidden="true">!</b> Your turn · Sign approval <i aria-hidden="true"></i></span>
+    </button>
+  </div>
   <button type="button" id="old-cabinet" aria-label="Inspect the filing cabinet" title="Inspect the filing cabinet" data-open="archive-dialog"><span aria-hidden="true">✦</span></button>
   </div>
   <div id="journey-dialogue" class="journey-dialogue">
@@ -84,7 +89,14 @@
       <p id="deadline" class="fine"></p><p id="selected-scenario" class="fine"></p>
       <div id="paper-actions" class="document-actions">
         <form id="application-form"><button type="submit" id="request" class="primary-action" disabled>Mark as done</button></form>
-        <button type="button" id="sign" class="primary-action" hidden disabled>Sign approval</button>
+        <button type="button" id="sign" class="primary-action" hidden disabled>
+          <svg width="24" height="24" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">
+            <path fill="currentColor" d="M1 15v-5l10-10h2l3 3v2L6 15zM9 14h7v1H9z"/>
+            <path fill="#ffd46c" d="m3 11 7-7 2 2-7 7z"/>
+            <path fill="white" d="m10 4 1-1 2 2-1 1zM2 12l2 2H2z"/>
+          </svg>
+          Sign approval
+        </button>
         <button type="button" id="collect" class="primary-action" data-open="case-dialog" data-focus="certificate-heading" hidden disabled>Collect certificate</button>
         <button type="button" id="retry" class="primary-action" hidden>Retry last request</button>
         <button type="button" id="withdraw" class="secondary-action" hidden disabled>Withdraw application</button>

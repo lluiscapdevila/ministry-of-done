@@ -387,3 +387,9 @@
 - Made the map the main view, moved the conversation below it and added optional clerk asides. Enlarged and repositioned handoff bubbles without delaying commands or changing workflow sleeps.
 - Lint, type check, import boundaries, 74 unit tests, guided desk, visual queue and the 12/12 local restart journey passed. No complexity hotspots above 15. [Local observations](docs/jury-experience.md#office-and-dialogue-follow-up).
 - Focused validation only. The full aggregate, image and Cloud gates were not rerun for this presentation change.
+
+## Signature reminder
+
+- Made the enabled signature action green with a pixel pencil. Added a silent corridor summons and a brief pulse after 15 seconds of availability. The reminder focuses the existing action without signing.
+- Lint, type check, import boundaries, 74 unit tests, the visual queue regression and the local 12/12 restart journey passed. [Browser evidence](docs/jury-experience.md#signature-reminder).
+- Focused validation only. The aggregate, Docker and Cloud gates were not rerun.

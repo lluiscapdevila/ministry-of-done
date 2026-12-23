@@ -87,3 +87,15 @@ queue regression checks both bubbles fit inside the map without intersecting on
 desktop and mobile. Additional local fixture inspection covered the final
 doorway at widths from 320 to 1440 pixels. Short phones can scroll to actions.
 The two-action restart journey still exercised all twelve primitives.
+
+## Signature reminder
+
+The visual queue scenario advances only the browser clock. It checks that the
+timer waits for signing to become available, survives repeated reads, reveals
+the summons after 15 seconds and clears it on reflection. With reduced motion,
+the highlights are static. The shortcut returns focus without sending a command.
+
+A separate Chromium pass with a saved local dossier observed the reminder
+after 15.014 seconds on the real browser clock. The stamp, exclamation mark
+and button pulse ran without stealing focus. The office and action were checked
+at 1360, 390 and 320 pixels wide. This reminder has no workflow side effects.

@@ -128,6 +128,7 @@ async function queueFrames(h: P4Harness) {
   const browser = await h.browser();
   const page = await browser.newPage({ viewport: { width: 1360, height: 940 } });
   page.setDefaultTimeout(5000);
+  await page.clock.install();
   const capture = (name: string) =>
     page.screenshot({
       path: join(h.services.logDirectory, `queue-${name}.png`),
@@ -318,10 +319,30 @@ async function queueFrames(h: P4Harness) {
   view.application.signatureDueAt = view.capturedAt + 15500;
   await page.getByText("Preparing the signature desk…").waitFor({ state: "attached" });
   assert.equal(await page.locator("#how-dialog .return-sign").isVisible(), false);
+  const nudge = page.locator("#signature-nudge");
+  const back = page.locator("#how-dialog .return-sign");
+  await page.clock.fastForward(16000);
+  assert.equal(await nudge.isVisible(), false, "No reminder before signing is available");
   view.journey.signatureReady = true;
-  await page.locator("#how-dialog .return-sign").click();
+  await back.waitFor();
+  await page.clock.fastForward(12000);
+  await page.waitForResponse((r) => r.url().endsWith(path));
+  assert.equal(await nudge.isVisible(), false, "The player gets time to read");
+  await page.clock.fastForward(3000);
+  assert.equal(await nudge.isVisible(), true, "Polls must not restart the signature timer");
+  assert.equal(
+    await back.evaluate((el) => el.getAnimations().length),
+    0,
+    "Reduced motion keeps a static highlight",
+  );
+  await back.click();
   await page.waitForSelector("#sign:focus");
   assert.equal(await page.locator("#deadline").textContent(), "Sign within 16s");
+  await page.locator("#withdraw").focus();
+  await nudge.press("Enter");
+  await page.waitForSelector("#sign:focus");
+  assert.equal(await page.locator("#sign").evaluate((el) => el.getAnimations().length), 0);
+  assert.deepEqual(writes, [], "The reminder can focus approval but cannot sign");
   assert.equal(await page.locator("#paper-journey [aria-current]").textContent(), "Sign");
   view.application.status = "reflecting";
   view.application.signatureRecorded = true;
@@ -330,6 +351,7 @@ async function queueFrames(h: P4Harness) {
   view.journey.paperwork.notice = "cancelled";
   view.journey.scene = "reflection";
   await page.getByText("Mandatory reflection · 5s remaining").waitFor();
+  assert.equal(await nudge.isVisible(), false);
   assert.equal(await highlighted.textContent(), "Approval chamber");
   assert.equal(await page.locator("#signature-line:visible").textContent(), "Signed");
   assert.equal(await page.locator(".notice-printer.retracted").isVisible(), true);

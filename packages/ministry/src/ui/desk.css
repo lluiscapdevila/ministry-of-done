@@ -2063,3 +2063,115 @@ pre {
     font-size: 12px;
   }
 }
+
+/* The same mint as the file, with an amber summons after 15 seconds. */
+#sign:focus-visible,
+.return-sign:focus-visible {
+  outline-offset: 8px;
+}
+#sign:enabled {
+  background: #75ff9d;
+  color: #103c2b;
+  border: 2px solid currentColor;
+  box-shadow: 0 4px 0 #103c2b;
+  font:
+    800 18px / 1.3 system-ui,
+    sans-serif;
+}
+#sign svg {
+  vertical-align: middle;
+  margin-right: 6px;
+}
+#signature-nudge {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  white-space: nowrap;
+}
+.summons {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 16px 6px 8px;
+  border: 3px solid #172235;
+  background: #ffdf91;
+  color: #172235;
+  box-shadow: 0 4px 0 #172235;
+  font:
+    800 clamp(16px, 1.5vw, 24px) / 1.2 system-ui,
+    sans-serif;
+}
+#signature-nudge b {
+  display: grid;
+  place-items: center;
+  width: 1.35em;
+  height: 1.35em;
+  background: #9e342b;
+  color: white;
+  font-family: ui-monospace, monospace;
+}
+#signature-nudge i {
+  border: 0.35em solid transparent;
+  border-right: 0;
+  border-left: 0.5em solid;
+}
+body:has(#signature-nudge:not([hidden])) :is(#sign, .return-sign) {
+  box-shadow:
+    0 0 0 4px #ffcd55,
+    0 0 0 6px #172235;
+}
+@media (max-width: 880px) {
+  #signature-nudge i {
+    rotate: 90deg;
+  }
+}
+@media (max-width: 640px) {
+  #signature-nudge b {
+    width: 1.13em;
+    height: 1.13em;
+  }
+  .summons {
+    padding: 1px 8px 1px 4px;
+    gap: 6px;
+    border-width: 2px;
+    box-shadow: 0 2px 0 #172235;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .summons {
+    animation: summons 450ms ease-out;
+  }
+  #signature-nudge b {
+    animation: attention 580ms 3 ease-in-out;
+  }
+  body:has(#signature-nudge:not([hidden])) :is(#sign, .return-sign) {
+    animation: stamp-signal 850ms 3 ease-out;
+  }
+  @keyframes summons {
+    from {
+      scale: 1.16;
+      rotate: -6deg;
+      opacity: 0;
+    }
+    70% {
+      scale: 0.94;
+      rotate: 2deg;
+    }
+  }
+  @keyframes attention {
+    50% {
+      translate: 0 -0.3em;
+    }
+  }
+  @keyframes stamp-signal {
+    50% {
+      box-shadow:
+        0 0 0 5px #ffcd55,
+        0 0 0 11px #ffcd5533;
+    }
+  }
+}

@@ -26,6 +26,14 @@ The main button always starts the complete journey, including after rejection.
 When signing becomes available, **Return to sign** closes the current dialog
 and focuses the action. It cannot approve anything.
 
+The green pencil button is the only control that signs. After 15 seconds of
+continuous availability, a silent amber summons appears in the corridor.
+Activating it brings the signature into view and focuses it. The button and
+dialog shortcut pulse briefly unless reduced motion is enabled. The reminder
+stays visible until the action becomes unavailable or the application changes.
+This timer belongs to the current page. It never advances the file or affects
+the workflow’s separate overdue notice.
+
 The certificate leads the completed case file. Its work summary comes from
 saved counts and timestamps. See [local checks and UX details](../jury-experience.md).
 
