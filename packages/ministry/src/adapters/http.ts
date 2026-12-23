@@ -36,12 +36,15 @@ export function browserBoundary(origin: string) {
     next();
   };
 }
+export async function requireSession(
+  sessions: Sessions,
+  request: Request,
+): Promise<SessionContext> {
+  const session = await sessions.resolve(request.headers.cookie);
+  if (!session) throw new AuthenticationError();
+  return session;
+}
 export function mountCommands(app: Express, api: CommandApi, sessions: Sessions) {
-  async function owner(request: Request): Promise<SessionContext> {
-    const session = await sessions.resolve(request.headers.cookie);
-    if (!session) throw new AuthenticationError();
-    return session;
-  }
   app.post("/api/session", async (request, response) => {
     z.strictObject({}).parse(request.body);
     const current = await sessions.resolve(request.headers.cookie);
@@ -53,16 +56,18 @@ export function mountCommands(app: Express, api: CommandApi, sessions: Sessions)
     response.status(201).json({ created: true });
   });
   app.get("/api/session", async (request, response) => {
-    await owner(request);
+    await requireSession(sessions, request);
     response.json({ authenticated: true });
   });
   app.post("/api/applications", async (request, response) => {
-    const session = await owner(request);
+    const session = await requireSession(sessions, request);
     const body = requestBody.parse(request.body);
     sendResult(response, await api.execute(session, { ...body, kind: "request" }), 202);
   });
   app.get("/api/applications/:id", async (request, response) => {
-    response.json(project(await api.snapshot(await owner(request), request.params.id)));
+    response.json(
+      project(await api.snapshot(await requireSession(sessions, request), request.params.id)),
+    );
   });
   for (const [path, kind] of [
     ["signature", "sign"],
@@ -70,7 +75,7 @@ export function mountCommands(app: Express, api: CommandApi, sessions: Sessions)
     ["inquiries", "inquire"],
   ] as const)
     app.post(`/api/applications/:id/${path}`, async (request, response) => {
-      const session = await owner(request);
+      const session = await requireSession(sessions, request);
       const body = mutationBody.parse(request.body);
       sendResult(
         response,
@@ -79,7 +84,7 @@ export function mountCommands(app: Express, api: CommandApi, sessions: Sessions)
       );
     });
 }
-export class AuthenticationError extends Error {}
+class AuthenticationError extends Error {}
 export function httpError(
   error: unknown,
   _request: Request,
@@ -107,12 +112,7 @@ export function httpError(
     return;
   }
   const status = error && typeof error === "object" && "status" in error ? error.status : 503;
-  response.status(status === 413 ? 413 : status === 400 ? 400 : 503).json({
-    error:
-      status === 413
-        ? "body_too_large"
-        : status === 400
-          ? "invalid_json"
-          : "temporarily_unavailable",
-  });
+  if (status === 413) response.status(413).json({ error: "body_too_large" });
+  else if (status === 400) response.status(400).json({ error: "invalid_json" });
+  else response.status(503).json({ error: "temporarily_unavailable" });
 }
