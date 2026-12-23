@@ -1,12 +1,13 @@
 import { Pool, type PoolClient, type PoolConfig } from "pg";
 
 type Phase = "begin" | "work" | "commit" | "rollback";
-const unavailable = new WeakSet<Pool>();
+type LossPhase = Phase | "idle" | "acquire";
+const unavailable = new WeakMap<Pool, LossPhase>();
 
-function reportLoss(pool: Pool, phase: Phase | "idle" | "acquire") {
+function reportLoss(pool: Pool, phase: LossPhase) {
   // Avoid a log per poll while the pool cannot open a connection.
-  if (phase === "acquire" && unavailable.has(pool)) return;
-  unavailable.add(pool);
+  if (phase === "acquire" && unavailable.get(pool) === phase) return;
+  unavailable.set(pool, phase);
   console.error(JSON.stringify({ component: "database", status: "unavailable", phase }));
 }
 
