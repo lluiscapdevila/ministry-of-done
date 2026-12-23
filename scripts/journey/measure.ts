@@ -45,8 +45,12 @@ function settled(
   if (["failed", "expired", "withdrawn", "rejected"].includes(status ?? ""))
     throw new Error(`Closed: ${status}`);
   if (sample.tickMs && elapsed - sample.tickMs > 30000 && latest?.journey?.pending) {
-    const missing = latest.journey.proofs.filter((p) => !p.exercised).map((p) => p.id);
-    throw new Error(`Evidence still pending: ${missing.join(",")}`);
+    const missing = latest.journey.proofs
+      .filter((p) => !p.exercised)
+      .map((p) => `${p.id} (${p.summary})`);
+    throw new Error(
+      `Evidence still pending: ${missing.join(", ")}. Queue lead: ${latest.journey.queue?.lead ?? "unknown"}`,
+    );
   }
   return latest?.journey?.pending === false && !!sample.proofsMs;
 }
