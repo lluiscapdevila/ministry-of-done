@@ -470,7 +470,7 @@ p {
   transform: translateY(-1px);
   box-shadow: 0 4px 0 var(--ink);
 }
-.withdraw {
+.secondary-action {
   display: block;
   border: 0;
   background: transparent;

@@ -5,6 +5,7 @@ import { defaultJourneyScenario } from "../../packages/ministry/src/testing/jour
 import type { Dossier } from "../../packages/ministry/src/ui/dossier-contracts.js";
 import type { RunTrace } from "../local-services.js";
 import type { P4Harness } from "../p4/harness.js";
+import { privateViewsCleared } from "../p5/paper.js";
 
 function contains(trace: RunTrace, name: string, status: string): boolean {
   return (
@@ -104,6 +105,7 @@ export async function runDefaultJourney(h: P4Harness) {
     path: join(h.services.logDirectory, "journey-signature.png"),
     fullPage: true,
   });
+  assert.equal(await page.locator("#replay").isVisible(), false);
   await page.locator("#sign").focus();
   await page.keyboard.press("Enter");
   const completed = await h.waitFor(
@@ -190,6 +192,31 @@ export async function runDefaultJourney(h: P4Harness) {
     path: join(h.services.logDirectory, "journey-mobile.png"),
     fullPage: true,
   });
+  // Replay returns to arrival without sending a command or destroying the signed case.
+  const posts: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST" && request.url().includes("/api/applications"))
+      posts.push(request.url());
+  });
+  await page.locator("#replay").focus();
+  await page.keyboard.press("Enter");
+  await privateViewsCleared(page);
+  assert.equal(await page.evaluate(() => document.activeElement?.id), "request");
+  assert.equal(await page.isChecked("#done"), false);
+  assert.equal(await location.count(), 0);
+  assert.equal(await page.evaluate(() => localStorage.getItem("ministry.application")), null);
+  await page.reload();
+  await page.waitForSelector("#request:enabled");
+  assert.equal(await page.locator("#step-heading").textContent(), "One small task.");
+  assert.equal(await page.locator("#scenario").inputValue(), defaultJourneyScenario.profile);
+  assert.deepEqual(posts, []);
+  assert.equal((await read()).journey?.observed, 12);
+  await page.locator("#request").click();
+  await page.waitForSelector("#withdraw:enabled");
+  const nextId = await page.evaluate(() => localStorage.getItem("ministry.application"));
+  assert.ok(nextId && nextId !== id);
+  await page.locator("#withdraw").click();
+  await page.waitForSelector('[data-stage="closed"]');
   assert.deepEqual(errors, []);
   await writeFile(
     join(h.services.logDirectory, "journey-evidence.json"),

@@ -6,11 +6,11 @@ Accepted presentation scope, 2026-12-01. Implements the approved desktop arrival
 
 | Saved state | Paper and meaningful actions |
 |---|---|
-| No application | “One small task.”, unticked Done, **Mark as done**. Standard profile by default. |
+| No application | “One small task.”, unticked Done, **Mark as done**. The complete Ministry journey is selected by default. |
 | Queued/reviewing | Waiting copy and **Withdraw application**. No invented percentage or client timer. |
 | Awaiting signature | “Your signature, please.”, actual department stamps, signature deadline, **Sign approval** and quiet **Withdraw application**. |
 | Reflecting | Recorded signature, real reflection deadline and withdrawal. |
-| Completed | “Officially, done.”, checked Done, **Collect certificate** once receipt-derived evidence is available. |
+| Completed | “Officially, done.”, checked Done, **Collect certificate** once receipt-derived evidence is available, plus [Play again](../decisions/0015-replay.md). |
 | Rejected/withdrawn/expired/failed | Explicit closed outcome, unticked Done and **New application**. |
 | Unconfirmed command | **Retry last request** reuses the saved command ID, including across reload. It is exposed outside dialogs. |
 

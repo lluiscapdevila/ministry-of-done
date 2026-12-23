@@ -196,7 +196,7 @@ export async function guided(browser: Browser, h: P4Harness, definition: DeskSce
     assert.equal(await page.locator("#primitives li").count(), 12);
     assert.ok(
       (await page.locator("#evidence-section").textContent())?.includes(
-        "Cloud validation and live-model evaluation remain deferred",
+        "The clerks use deterministic fixtures. Scores measure the saved explanation",
       ),
     );
     await layout(page);

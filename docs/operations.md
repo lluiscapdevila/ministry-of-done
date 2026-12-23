@@ -1,6 +1,6 @@
 # Local release preparation and operations
 
-Status as of 22 December 2026 — [P12 local acceptance](p12-evidence.md) and [P13 verification with a local worker and Inngest Production](p13-evidence.md#production-rerun-on-22-december-2026) passed on the respective revisions in those reports. Managed hosting, managed PostgreSQL and public access remain pending. The [packaging decision](decisions/0008-p6-local-release.md) and [verification decision](decisions/0010-cloud-verification.md) explain the boundaries.
+Status as of 23 December 2026 — [P12 local acceptance](p12-evidence.md) and [P13 verification with a local worker and Inngest Production](p13-evidence.md#production-rerun-on-22-december-2026) passed on the respective revisions in those reports. The [signed-out Render journey](hosted-journey.md) passed with managed PostgreSQL and Inngest Production. The [packaging decision](decisions/0008-p6-local-release.md) and [verification decision](decisions/0010-cloud-verification.md) explain the boundaries.
 
 ## Reproduce the local release
 
@@ -63,7 +63,7 @@ The ingress must preserve the canonical `Host` header and route only the expecte
 
 ## Render configuration
 
-Use the [Render release decision](decisions/0013-render-release.md) and [template](../deploy/cloud.env.example). The target is a Hobby workspace, a single Starter web service and Basic PostgreSQL 16 with 5 GB storage in Frankfurt. Leave autoscaling off. Confirm actual pricing, alerts and access controls before provisioning.
+Use the [Render release decision](decisions/0013-render-release.md) and [template](../deploy/cloud.env.example). The target is a Hobby workspace, a single Starter web service and Free PostgreSQL 16 with 1 GB storage in Frankfurt. The [free database](https://render.com/docs/free) expires after 30 days and has no managed backups. Arrange an encrypted export before expiry to meet the retention window. Leave autoscaling off. Confirm actual pricing, alerts and access controls before provisioning.
 
 1. Copy the **external** database hostname from Render's Connect menu into `MINISTRY_RENDER_DATABASE_HOST`. Use the same hostname in both role URLs. The driver enforces certificate and hostname verification. Omit query parameters, including `sslmode`. Never disable TLS verification. The default trust store should suffice for a publicly trusted endpoint.
 2. Replace the default allow-all external database access rule with the web service's [outbound ranges](https://render.com/docs/outbound-ip-addresses) and the approved migration source. These ranges are shared. Remove temporary operator access after the migration. Keep the migration URL and database admin credentials out of the web service.
@@ -167,10 +167,8 @@ The comparator reads three local files. It checks the original evaluation run ac
 
 Close intake after the test. Recheck readiness, drain existing jobs, and record the revision, environment, restart outcome and sanitized trace references privately. Follow the agreed stop date and remove temporary access. No single command marks Cloud acceptance complete.
 
-## Public acceptance still required
+## Public release
 
-Before publication, confirm host costs, limits, participant details and the [submission deadline](submission.md). Review Git author and committer addresses, prior revisions, CI logs and intended public assets. Confirm the repository owner and release history before creating a remote. The source and release package carry the [MIT license](../LICENSE) and [upstream attribution](../THIRD_PARTY_NOTICES.md).
+The [public preview](https://ministry-of-done.onrender.com/) serves the [personal repository](https://github.com/lluiscapdevila/ministry-of-done). Auto-deploy is off. For each new release verify the reviewed main commit, set both `REVISION` and `MINISTRY_DEPLOYMENT_ID` to that SHA and rebuild. Verify the served SHA, intake state and worker after rollout. Keep the two settings aligned for rollback too.
 
-Use the public HTTPS desk URL and GitHub repository URL only after opening both in a signed-out browser. Replace the README’s local release status with the verified link and describe the observed Cloud results. Keep the fixture disclosure, local setup instructions and evidence limitations. Update the release status in this guide and the submission draft at the same time. Record the deployed revision and reconcile any subsequent documentation changes.
-
-Build/inspect the actual image; verify managed roles/TLS, Cloud Connect authentication, registration, restart/drain, in-flight upgrade, immediate/deferred evaluation attribution and original-ID recovery. Record the exact SHA/image digest/schema/functions/fixture mode. Run a fresh unauthenticated browser through completion, cancellation, reload and separate-session isolation at the public URL; verify the repository and preview without organizer credentials. Capture sanitized native Cloud trace/evaluation screenshots and complete the [submission draft](submission.md). None of these public actions has been performed or is implied by the local gate.
+See [hosted evidence and remaining limits](hosted-journey.md) and the [submission draft](submission.md). Keep billing, participant information, Cloud identifiers, credentials and raw evidence private.

@@ -4,7 +4,7 @@
 
 You want to tick a box. Legal hires a consultant who disconnects twice. A minister cuts the stamp queue. Five inquiries get one reply. When the Ministry finally ticks the box, it tries to tick it again.
 
-[Run locally](#run-locally) · [Follow the workflow](#follow-a-file-through-the-code) · [Inspect the Cloud results](docs/p13-evidence.md#production-rerun-on-22-december-2026)
+**[Play the Ministry of Done](https://ministry-of-done.onrender.com/)** · [Run locally](#run-locally) · [Follow the workflow](#follow-a-file-through-the-code) · [Inspect the hosted results](docs/hosted-journey.md)
 
 ![The pixel-art office and two stamp desks. The minister has jumped ahead of A2 while Compliance has already stamped B1.](docs/images/stamp-queue.png)
 
@@ -15,7 +15,9 @@ You want to tick a box. Legal hires a consultant who disconnects twice. A minist
 
 Open **How it works** after the tick. Each card shows what ran for your file, which run did it and where to find the code. Give the last few receipts a moment to arrive. Collecting the certificate and rating the explanation are optional.
 
-**Verified with Inngest Cloud.** One local worker connected to Production completed the checkbox in 66.4 seconds. All 12 proofs matched 17 distinct Cloud runs. The original explanation received both objective scores and a later clarity rating. The clerks use deterministic fixtures. No model key is required. Public hosting is pending.
+To return to the opening screen, choose **Play again** below **Collect certificate**. Print the certificate first if you want a copy. Your next click on **Mark as done** opens a new file.
+
+**Verified on Render with Inngest Cloud.** One signed-out browser journey exercised all 12 primitives across 17 distinct Cloud runs. The clerk’s explanation received both objective scores and a later clarity rating. The clerks use deterministic fixtures. No model key is required.
 
 ## Follow a file through the code
 
@@ -131,7 +133,7 @@ Both `pnpm check` and `pnpm check:release` build and test the package. Run `pnpm
 
 For Render, run `pnpm check:render` on a clean commit with a local Docker engine that can run Linux AMD64. It builds and tests the image locally and checks Inngest routing with synthetic metadata. See the [Render configuration](docs/operations.md#render-configuration) and [local verification results](docs/p13-evidence.md#render-preparation-on-22-december-2026).
 
-Read the [operations guide](docs/operations.md), [P6 evidence](docs/p6-evidence.md), [submission draft](docs/submission.md) and [release decision](docs/decisions/0008-p6-local-release.md). Managed database recovery, hosted container checks, public browser acceptance and submission remain open. No live model provider is configured.
+Read the [operations guide](docs/operations.md), [P6 evidence](docs/p6-evidence.md), [submission draft](docs/submission.md) and [release decision](docs/decisions/0008-p6-local-release.md). Managed restore, hosted image digest verification and challenge submission remain open. No live model provider is configured.
 
 ## Local recovery
 

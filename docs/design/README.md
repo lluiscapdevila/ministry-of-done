@@ -1,6 +1,6 @@
 # The Ministry of Done design and implementation plan
 
-The [implementation sequence](implementation-plan.md) records the original plan. [Local release checks](../p6-evidence.md) and [all twelve proofs with Inngest Production](../p13-evidence.md#production-rerun-on-22-december-2026) passed on the revisions listed in those reports. Public deployment and acceptance remain pending.
+The [implementation sequence](implementation-plan.md) records the original plan. [Local release checks](../p6-evidence.md) and [all twelve proofs with Inngest Production](../p13-evidence.md#production-rerun-on-22-december-2026) passed on the revisions listed in those reports. The [hosted journey](../hosted-journey.md) passed on Render.
 
 The Ministry of Done turns ticking one checkbox into a public bureaucracy. Visitors request completion, watch departments process paperwork, sign an approval and receive a completion certificate. The product intentionally wastes effort; the software should remain understandable, testable and recoverable.
 
@@ -34,7 +34,7 @@ The engineering baseline is the engineering-review guidelines used during design
 | R7 | Honest demonstrations and evaluations. Proposed engineering contract. | UI evidence distinguishes configured, exercised and verified primitives; fixture/live modes and unknown costs are labeled. |
 | R8 | Reproducible development and delivery. User request to adopt course standards. | Clean checkout, frozen install and one documented check command reproduce the verification results. |
 
-The [challenge page](https://www.inngest.com/12-days-of-workflows#submit) lists lessons on December 7–18, a December 23 submission deadline, and a December 29 finale. It requires a free Inngest account to win. Exact cutoff time is not specified in the inspected page; aim to submit before the final day.
+The [challenge page](https://www.inngest.com/12-days-of-workflows#submit) lists lessons on December 7–18, a December 23 submission deadline, and a December 29 finale. The entry form closes at 11:59 p.m. ET on December 23. The daily raffle has separate requirements.
 
 ## Proposed product targets
 

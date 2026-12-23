@@ -14,6 +14,7 @@ import { deskProfiles, profile } from "./scenarios.js";
 const requestButton = element<HTMLButtonElement>("request");
 const signButton = element<HTMLButtonElement>("sign");
 const withdrawButton = element<HTMLButtonElement>("withdraw");
+const replayButton = element<HTMLButtonElement>("replay");
 const retryButton = element<HTMLButtonElement>("retry");
 const inquiryButton = element<HTMLButtonElement>("inquire");
 const selector = element<HTMLSelectElement>("scenario");
@@ -72,6 +73,7 @@ function renderControls() {
   requestButton.disabled = unavailable || !!(status && !terminal);
   signButton.disabled =
     unavailable || status !== "awaiting_signature" || !signatureAvailable(dossier);
+  replayButton.disabled = unavailable || status !== "completed";
   withdrawButton.disabled = unavailable || !status || !!terminal;
   inquiryButton.disabled = unavailable || !status;
   selector.disabled = requestButton.disabled;
@@ -84,6 +86,7 @@ function renderActions() {
   const action = pending ? "retry" : paperFor(snapshot).primary;
   requestButton.hidden = action !== "request";
   signButton.hidden = action !== "sign";
+  replayButton.hidden = action !== "collect";
   element("collect").hidden = action !== "collect";
   element<HTMLButtonElement>("collect").disabled = requestUnavailable() || !dossier?.certificate;
   withdrawButton.hidden = !snapshot || terminalStatus(snapshot.status) || !!pending;
@@ -115,18 +118,24 @@ function remember(value: DeskSnapshot) {
   if (snapshot?.id === value.id && snapshot.version > value.version) return false;
   if (selected !== value.id || dossier?.application.version !== value.version) dossier = undefined;
   snapshot = value;
-  selected = value.id;
-  storage("ministry.application", selected);
+  // A poll from another tab must not restore a file after Play again.
+  if (selected !== value.id) {
+    selected = value.id;
+    storage("ministry.application", selected);
+  }
   return true;
 }
-function forget() {
+function clearFile() {
   generation++;
+  if (storage("ministry.application") === selected) storage("ministry.application", null);
   readFailures = 0;
   selected = null;
   snapshot = undefined;
   dossier = undefined;
+}
+function forget() {
+  clearFile();
   pending = undefined;
-  storage("ministry.application", null);
   storage("ministry.pending", null);
   text("notice", "This session cannot access the saved application.");
 }
@@ -214,6 +223,15 @@ function command(action: string) {
 signButton.addEventListener("click", () => command("signature"));
 withdrawButton.addEventListener("click", () => command("withdrawal"));
 inquiryButton.addEventListener("click", () => command("inquiries"));
+replayButton.addEventListener("click", () => {
+  if (requestUnavailable() || snapshot?.status !== "completed") return;
+  text("notice", "");
+  clearFile();
+  selector.value = deskProfiles[0];
+  render();
+  polling.wake();
+  requestButton.focus();
+});
 retryButton.addEventListener("click", () => {
   if (pending) void submit(pending);
 });

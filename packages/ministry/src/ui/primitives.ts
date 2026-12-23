@@ -132,8 +132,7 @@ export const primitiveCatalog = [
     scenario: "clerk-experiment",
     command: "pnpm demo:clerks clerk-experiment",
     description: "Two clerks explain the same tick. You judge the clarity.",
-    limit:
-      "Repeated fixtures test attribution plumbing. Cloud comparison and live-model quality are deferred.",
+    limit: "Fixture scores verify attribution. They cannot establish live model quality.",
   },
 ] as const;
 export type PrimitiveId = (typeof primitiveCatalog)[number]["id"];

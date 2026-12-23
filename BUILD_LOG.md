@@ -338,3 +338,9 @@
 - One authorized synthetic journey on `S06` completed in 66.411 seconds without recovery. [All 12 proofs](docs/p13-evidence.md#production-rerun-on-22-december-2026) matched 17 distinct Cloud runs, including the deliberate rejection and cancellation.
 - The original `plain-v1` explanation showed schema validity 1 and concision 1. One 4/5 rating added clarity 0.75 on that run. The offline comparison matched all three observations.
 - All four local workers drained. One delayed failure callback belonged to the prior case whose temporary database had been removed. Hosted recovery remains unverified. No model calls, hosting or publication.
+
+## 2026-12-23 — Hosted journey and replay
+
+- [The hosted run](docs/hosted-journey.md) on c512557 reached 12/12 and matched 17 Production runs. Updated the public demo link and submission draft.
+- Added [Play again](docs/decisions/0015-replay.md) to return completed files to arrival. The browser test checks keyboard focus, a blank desk after reload, zero application writes during replay, preservation of the old proofs and a distinct next application.
+- Lint, type checking, import boundaries and 73 unit tests passed. The first unbundled local journey timed out after worker restart before replay. With the CI worker bundle and unchanged deadlines, the 12/12 restart journey, session recovery and guided desk passed. This change has no new database or worker requirements.

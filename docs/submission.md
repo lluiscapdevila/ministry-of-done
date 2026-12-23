@@ -1,12 +1,12 @@
 # Ministry of Done — build-a-thon submission draft
 
-Draft only. The [Production run](p13-evidence.md#production-rerun-on-22-december-2026) used a local worker. Public acceptance remains pending. The [entry form](https://www.inngest.com/12-days-of-workflows#submit) lists 23 December 2026 at 11:59 p.m. ET as the deadline. The [live finale](https://www.inngest.com/12-days-of-workflows/live) starts on 29 December at 1 p.m. ET. Check the build-a-thon terms separately from the daily raffle.
+Draft only. The [public journey](hosted-journey.md) passed on Render. The [entry form](https://www.inngest.com/12-days-of-workflows#submit) lists 23 December 2026 at 11:59 p.m. ET as the deadline. The [live finale](https://www.inngest.com/12-days-of-workflows/live) starts on 29 December at 1 p.m. ET. Check the build-a-thon terms separately from the daily raffle.
 
 ## Pitch
 
-449 of 500 characters. Copy just the following paragraph after verifying the deployed experience.
+409 of 500 characters.
 
-One checkbox. An entire ministry. Click “Mark as done” and watch six pixel-art departments pass your file around. Legal’s consultant fails twice. “Bill all three,” says the clerk. A minister tries to jump the queue. Five inquiries get one reply. You sign. The Ministry reflects. One box gets ticked. Inngest runs all 12 primitives, Postgres keeps the receipts, and Agent Evals scores the clerk’s explanation. Open “How it works” to inspect your run.
+One checkbox. Six departments. Legal hires a consultant who fails twice and bills all three attempts. A minister cuts the stamp queue. You sign an approval to approve the approval. The Ministry ticks the box, then rejects its own attempt to tick it again. Inngest runs all twelve primitives. PostgreSQL keeps the receipts. Open “How it works” to see the proof for your file, then rate the clerk’s explanation.
 
 ## Submission checklist
 
@@ -14,30 +14,22 @@ One checkbox. An entire ministry. Click “Mark as done” and watch six pixel-a
 |---|---|
 | Name, email and company | Enter the participant’s confirmed details directly in the form. Keep them out of source control. |
 | LinkedIn profile | Confirm the participant’s HTTPS LinkedIn profile. |
-| Deployed URL | Use the public HTTPS desk URL verified from a signed-out browser. |
-| GitHub repo URL | Use the public HTTPS repository URL for the tested source. |
+| Deployed URL | [Open the public desk](https://ministry-of-done.onrender.com/). |
+| GitHub repo URL | [Open the public source](https://github.com/lluiscapdevila/ministry-of-done). |
 | Pitch | Recheck the character limit and use the verified description above. |
-| Twelve primitives | Confirm only after reviewing evidence from the deployed workflow. |
+| Twelve primitives | All twelve matched native runs during the [hosted check](hosted-journey.md). |
 
 Leave the website spam check empty. Save the confirmation privately after submission.
 
 ## Demonstration outline
 
-1. Open a clean browser at the future public preview and explain the one-checkbox goal.
+1. Open the public desk. If a previous demonstration finished in this browser, choose **Play again** to return to the blank form.
 2. Select **Mark as done** on the default journey. Let the consultant, queued stamps, minister, permits, inquiries and archive tell the story without extra controls.
 3. Select **Sign approval**. The sleeping notice is cancelled, the Ministry reflects, then the checkbox is ticked and the duplicate completion is rejected. Collecting the certificate is optional.
 4. Open **How it works** after the explanation is evaluated: show twelve per-case proof receipts and native traces. Explain why concurrency needs contention, priority needs queued backlog and batching needs multiple events.
-5. Show clerk variant/run attribution and optional visitor feedback. Label deterministic fixtures and distinguish the verified local worker from the hosted deployment.
+5. Show clerk variant/run attribution and optional visitor feedback. Explain that fixture clerks use real Cloud scoring.
 6. If time permits, demonstrate withdrawal or another legacy case through the menu. These are supplementary capabilities; the default journey needs only two actions.
 
-## Evidence to retain after release verification
+## Rehearsal notes
 
-| Material | Local preparation | Public gate |
-|---|---|---|
-| Desk, mobile and certificate | `pnpm demo:journey` captures the three screens and mobile layout; `pnpm demo:desk guided-desk` retains print/certificate coverage. [Journey evidence](default-journey-evidence.md) records the verified source. | Recapture at exact deployed SHA in an unauthenticated browser. |
-| Connect restart and recovery | `pnpm check:release` writes `p6-connect-desk.png` and `p6-connect-traces.json` in its owned `.local/p0_<id>/` directory. They are local Dev Server evidence. | Capture native Cloud trace screenshots for the same workflow/step identities. |
-| All primitive scenarios | The [default journey](design/default-journey.md) exercises all twelve in one case, including an auxiliary notice cancellation and a rejected duplicate completion. Earlier versioned runners retain broader failure coverage. | Reproduce all twelve proofs at the deployed SHA, including Cloud experiment and score attribution. |
-| Reproducibility | Committed lockfile, release manifest, local verification SHA and [P6 report](p6-evidence.md). | Actual image digest, managed schema level and public repo commit must match the verified release. |
-| Recovery | Real local dump/restore, original receipt replay and graceful restart checks. | Managed restore/Cloud history reconciliation and actual host drain rehearsal. |
-
-Generated screenshots, traces, logs and backups remain ignored. Review them for private session IDs/URLs before selecting sanitized publication assets; do not upload test runtime manifests or database dumps. The form has no attachment field. Share only reviewed material in the public README.
+The entry form has no attachment field. The [hosted check](hosted-journey.md) documents the default path. Retain raw run IDs, screenshots, logs and submission confirmation privately. Keep the desk reachable through the live finale.
