@@ -1,5 +1,5 @@
 import { fileURLToPath } from "node:url";
-import { Pool } from "pg";
+import { createDatabasePool } from "./adapters/postgres/connection.js";
 import { deskMigrations, migrate, verifyMigrations } from "./adapters/postgres/migrate.js";
 import { Outbox } from "./adapters/postgres/outbox.js";
 import { preparePackagedConfig } from "./runtime/packaged-config.js";
@@ -22,10 +22,7 @@ async function main() {
   }
   if (!["migrate", "check", "status", "redrive"].includes(action ?? ""))
     throw new Error("invalid_action");
-  const pool = new Pool(readDatabaseConfig(process.env, action === "migrate"));
-  pool.on("error", () =>
-    console.error(JSON.stringify({ component: "database", status: "unavailable" })),
-  );
+  const pool = createDatabasePool(readDatabaseConfig(process.env, action === "migrate"));
   try {
     const migrations = await deskMigrations(
       fileURLToPath(new URL("../migrations/", import.meta.url)),

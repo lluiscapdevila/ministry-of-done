@@ -1,6 +1,6 @@
 import type { connect } from "inngest/connect";
-import { Pool } from "pg";
 import { z } from "zod";
+import { createDatabasePool } from "./adapters/postgres/connection.js";
 import { deskMigrations, migrate } from "./adapters/postgres/migrate.js";
 import { readLocalConfig } from "./config.js";
 import { createHttpApp } from "./runtime/http-app.js";
@@ -20,7 +20,7 @@ const connector = transport === "connect" ? await import("inngest/connect") : un
 let worker: Awaited<ReturnType<typeof connect>> | undefined;
 const workerReady = () => !connector || worker?.state === connector.ConnectionState.ACTIVE;
 const origin = `http://localhost:${config.MINISTRY_PORT}`;
-const pool = new Pool({
+const pool = createDatabasePool({
   connectionString: config.MINISTRY_DATABASE_URL,
   max: 12,
   connectionTimeoutMillis: 3000,

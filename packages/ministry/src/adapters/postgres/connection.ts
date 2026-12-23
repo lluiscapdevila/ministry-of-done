@@ -1,4 +1,20 @@
-import type { Pool, PoolClient } from "pg";
+import { Pool, type PoolClient, type PoolConfig } from "pg";
+
+type Phase = "begin" | "work" | "commit" | "rollback";
+const unavailable = new WeakSet<Pool>();
+
+function reportLoss(pool: Pool, phase: Phase | "idle" | "acquire") {
+  // Avoid a log per poll while the pool cannot open a connection.
+  if (phase === "acquire" && unavailable.has(pool)) return;
+  unavailable.add(pool);
+  console.error(JSON.stringify({ component: "database", status: "unavailable", phase }));
+}
+
+export function createDatabasePool(config: PoolConfig) {
+  const pool = new Pool(config);
+  pool.on("error", () => reportLoss(pool, "idle"));
+  return pool;
+}
 
 export function schemaName(schema: string): string {
   if (!/^(ministry|p[12]_[a-f0-9]{32})$/.test(schema)) throw new Error("Invalid Ministry schema");
@@ -11,10 +27,15 @@ export async function inTransaction<T>(
   mode: "write" | "snapshot" = "write",
 ): Promise<T> {
   const identifier = schemaName(schema);
-  const client = await pool.connect();
+  const client = await pool.connect().catch((error: unknown) => {
+    reportLoss(pool, "acquire");
+    throw error;
+  });
+  let phase: Phase = "begin";
   // pg-pool removes its idle error listener while this client is checked out.
   let disconnected: Error | undefined;
   const onError = (error: Error) => {
+    if (!disconnected) reportLoss(pool, phase);
     disconnected ??= error;
   };
   client.on("error", onError);
@@ -30,16 +51,22 @@ export async function inTransaction<T>(
       [`${identifier}, pg_catalog, pg_temp`],
     );
     if (disconnected) throw disconnected;
+    phase = "work";
     const result = await work(client);
     if (disconnected) throw disconnected;
+    phase = "commit";
     await client.query("COMMIT");
+    if (!disconnected && unavailable.delete(pool))
+      console.log(JSON.stringify({ component: "database", status: "recovered" }));
     return result;
   } catch (error) {
     if (!disconnected) {
       try {
+        phase = "rollback";
         await client.query("ROLLBACK");
       } catch {
         rollbackFailed = true;
+        console.error(JSON.stringify({ component: "database", status: "rollback_failed" }));
       }
     }
     throw error;

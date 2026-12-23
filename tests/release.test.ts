@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { bounded, Lifecycle } from "../packages/ministry/src/runtime/lifecycle.js";
+import { bounded, Lifecycle, watchWorker } from "../packages/ministry/src/runtime/lifecycle.js";
 import {
   readCloudConfig,
   readDatabaseConfig,
@@ -174,4 +174,31 @@ test("failed drain still waits for other consumers before closing the pool", asy
 });
 test("startup and drain have a bounded deadline", async () => {
   await assert.rejects(bounded(new Promise(() => {}), 10), /runtime_deadline/);
+});
+
+test("terminal worker loss reports only safe fields and exits after draining, including failed drains", async (t) => {
+  const events: unknown[] = [];
+  t.mock.method(console, "error", (line: string) => events.push(JSON.parse(line)));
+  const secret = new Error("sensitive worker detail");
+  const exit = (code: number) => events.push(code);
+  for (const failed of [false, true]) {
+    const lifecycle = new Lifecycle(
+      {
+        end: async () => {
+          events.push("pool");
+          if (failed) throw secret;
+        },
+      },
+      [],
+    );
+    await watchWorker(lifecycle, failed ? Promise.reject(secret) : Promise.resolve(), exit);
+    assert.deepEqual(events.splice(0), [
+      { component: "runtime", status: "worker_closed" },
+      "pool",
+      ...(failed ? [{ component: "runtime", status: "shutdown_incomplete" }] : []),
+      1,
+    ]);
+    await watchWorker(lifecycle, Promise.resolve(), exit);
+    assert.deepEqual(events, []);
+  }
 });

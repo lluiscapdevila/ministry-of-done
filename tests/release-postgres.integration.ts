@@ -271,7 +271,10 @@ test("public HTTP composition has no Serve route, enforces canonical Host/origin
 
 test("leased client errors abort before commit, preserve the original failure and detach on release", {
   timeout: 10000,
-}, async () => {
+}, async (t) => {
+  const events: unknown[] = [];
+  for (const level of ["error", "log"] as const)
+    t.mock.method(console, level, (line: string) => events.push(JSON.parse(line)));
   const single = new Pool({ connectionString: services.databaseUrl, max: 1 });
   const loss = new Error("sensitive disconnect detail");
   const original = new Error("work failed");
@@ -295,6 +298,11 @@ test("leased client errors abort before commit, preserve the original failure an
       });
       assert.equal(first.listenerCount("error"), 1); // Only pg-pool's idle handler.
     }
+    assert.deepEqual(events, [
+      { component: "database", status: "unavailable", phase: "work" },
+      { component: "database", status: "unavailable", phase: "work" },
+      { component: "database", status: "recovered" },
+    ]);
   } finally {
     await single.end();
   }

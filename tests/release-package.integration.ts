@@ -176,6 +176,7 @@ test("packaged production entrypoint rejects missing configuration without loggi
       assert.ok("code" in error);
       assert.equal(error.code, 1, "the entrypoint must reject configuration before the timeout");
       assert.match(String(error.stderr), /startup_failed/);
+      assert.equal(JSON.parse(String(error.stderr)).phase, "configuration");
       assert.doesNotMatch(String(error.stderr), /synthetic-secret/);
       return true;
     },
