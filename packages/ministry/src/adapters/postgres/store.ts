@@ -5,6 +5,7 @@ import {
   type MinistryTransaction,
 } from "../../application/contracts.js";
 import { admissionLimits, admitApplication, consumeBudget } from "./admission.js";
+import { databaseNow } from "./application-read.js";
 import { inTransaction, schemaName } from "./connection.js";
 import { findReceipt, record } from "./receipts.js";
 import { insertApplication, readApplication, saveApplication } from "./records.js";
@@ -15,14 +16,7 @@ export function ministryTransaction(
   accepting: () => boolean = () => true,
 ): MinistryTransaction {
   return {
-    now: async () => {
-      const result = await client.query<{ now: number }>(
-        "SELECT floor(extract(epoch FROM clock_timestamp())*1000)::float8 AS now",
-      );
-      const now = result.rows[0]?.now;
-      if (now === undefined) throw new Error("Missing database clock");
-      return now;
-    },
+    now: () => databaseNow(client),
     lockSession: async (id) =>
       (await client.query("SELECT id FROM sessions WHERE id=$1 FOR UPDATE", [id])).rowCount === 1,
     lockApplication: async (id, sessionId) => {

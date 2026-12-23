@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { once } from "node:events";
-import { mkdtemp, readdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import { access, mkdtemp, readdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
@@ -35,6 +35,11 @@ test("standalone package verifies hashes, migration inputs and internal dependen
   for (const name of ["LICENSE", "THIRD_PARTY_NOTICES.md"]) {
     assert.ok(Object.hasOwn(manifest.files, name), name);
     assert.deepEqual(await readFile(join(bundle, name)), await readFile(join(root, name)), name);
+  }
+  for (const file of Object.keys(manifest.files)) {
+    if (!file.startsWith("dist/")) continue;
+    const source = file.replace(/^dist\//, "src/").replace(/(\.d\.ts|\.js)$/, ".ts");
+    await access(join(root, "packages/ministry", source));
   }
   for (const [path, checksum] of Object.entries(manifest.files)) {
     assert.equal(
@@ -171,6 +176,7 @@ test("packaged production entrypoint rejects missing configuration without loggi
       assert.ok("code" in error);
       assert.equal(error.code, 1, "the entrypoint must reject configuration before the timeout");
       assert.match(String(error.stderr), /startup_failed/);
+      assert.equal(JSON.parse(String(error.stderr)).phase, "configuration");
       assert.doesNotMatch(String(error.stderr), /synthetic-secret/);
       return true;
     },

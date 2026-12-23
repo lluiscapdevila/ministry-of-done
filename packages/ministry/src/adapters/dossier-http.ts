@@ -1,7 +1,7 @@
 import type { Express, Request } from "express";
 import type { Pool } from "pg";
 import { z } from "zod";
-import { AuthenticationError } from "./http.js";
+import { requireSession } from "./http.js";
 import { readCertificateView, readDossier } from "./postgres/dossier.js";
 import type { Sessions } from "./postgres/sessions.js";
 export function mountDossier(app: Express, sessions: Sessions, pool: Pool, schema: string) {
@@ -9,8 +9,7 @@ export function mountDossier(app: Express, sessions: Sessions, pool: Pool, schem
     request: Request,
     project: (pool: Pool, schema: string, id: string, sessionId: string) => Promise<T>,
   ) {
-    const session = await sessions.resolve(request.headers.cookie);
-    if (!session) throw new AuthenticationError();
+    const session = await requireSession(sessions, request);
     return project(pool, schema, z.string().uuid().parse(request.params.id), session.sessionId);
   }
   app.get("/api/applications/:id/evidence", async (request, response) =>

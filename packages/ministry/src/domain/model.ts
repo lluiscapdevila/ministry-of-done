@@ -11,7 +11,8 @@ export const statuses = [
 ] as const;
 export type Status = (typeof statuses)[number];
 export type WorkflowVersion = "v1" | "v2";
-export type Department = "records" | "compliance" | "legal";
+const departments = Object.freeze(["records", "compliance", "legal"] as const);
+export type Department = (typeof departments)[number];
 export type Policy = {
   readonly version: "v1";
   readonly requiredDepartments: readonly Department[];
@@ -22,7 +23,7 @@ export type Policy = {
 };
 export const policyV1: Policy = Object.freeze({
   version: "v1",
-  requiredDepartments: Object.freeze(["records", "compliance", "legal"] as const),
+  requiredDepartments: departments,
   overallMs: 600_000,
   reviewMs: 30_000,
   signatureMs: 300_000,

@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import type { Pool } from "pg";
 import type { WorkflowVersion } from "../../domain/model.js";
 import type { CommandApi } from "../commands.js";
+import { databaseNow } from "./application-read.js";
 import { inTransaction } from "./connection.js";
 import { record } from "./receipts.js";
 import { readApplication } from "./records.js";
@@ -67,12 +68,7 @@ export class Recovery {
         if (!state || state.recovery_blocked) continue;
         const application = await readApplication(client, candidate.id);
         if (!application) throw new Error("Missing recovery application");
-        const now = (
-          await client.query<{ now: number }>(
-            "SELECT floor(extract(epoch FROM clock_timestamp())*1000)::float8 AS now",
-          )
-        ).rows[0]?.now;
-        if (now === undefined) throw new Error("Missing recovery clock");
+        const now = await databaseNow(client);
         const effectName = `recover-${state.recovery_generation}`;
         await record(client, {
           identity: {

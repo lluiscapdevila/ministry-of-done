@@ -1,21 +1,29 @@
 import type { ClerkView } from "./clerk-contracts.js";
+import { element } from "./dom.js";
 export function clerkPanel(
   submit: (
     path: string,
     body: { commandId: string; explanationId: string; rating: number },
   ) => void,
 ) {
-  const panel = document.getElementById("clerk");
-  const text = document.getElementById("clerk-text");
-  const evidence = document.getElementById("clerk-evidence");
-  const rating = document.getElementById("clarity") as HTMLSelectElement;
-  const button = document.getElementById("feedback") as HTMLButtonElement;
-  if (!panel || !text || !evidence || !rating || !button) throw new Error("Missing clerk panel");
-  let current: string | undefined,
-    view: ClerkView | null = null,
-    unavailable = true;
-  function render() {
-    if (!panel || !text || !evidence) return;
+  const panel = element("clerk");
+  const text = element("clerk-text");
+  const evidence = element("clerk-evidence");
+  const rating = element<HTMLSelectElement>("clarity");
+  const button = element<HTMLButtonElement>("feedback");
+  let current: string | undefined, explanationId: string | null | undefined;
+  button.addEventListener("click", () => {
+    if (current && explanationId)
+      submit(`/api/applications/${current}/feedback`, {
+        commandId: crypto.randomUUID(),
+        explanationId,
+        rating: Number(rating.value),
+      });
+  });
+  return (applicationId: string | undefined, view: ClerkView | null, unavailable: boolean) => {
+    if (current !== applicationId) rating.value = "3";
+    current = applicationId;
+    explanationId = view?.id;
     panel.hidden = !current;
     text.textContent =
       view?.text ??
@@ -28,21 +36,6 @@ export function clerkPanel(
     button.disabled =
       unavailable || view?.status !== "ready" || !view.attributed || view.rating !== null;
     rating.disabled = button.disabled;
-    if (view?.rating !== null && view?.rating !== undefined) rating.value = String(view.rating);
-  }
-  button.addEventListener("click", () => {
-    if (current && view?.id)
-      submit(`/api/applications/${current}/feedback`, {
-        commandId: crypto.randomUUID(),
-        explanationId: view.id,
-        rating: Number(rating.value),
-      });
-  });
-  return (applicationId: string | undefined, value: ClerkView | null, disabled: boolean) => {
-    unavailable = disabled;
-    if (current !== applicationId) rating.value = "3";
-    current = applicationId;
-    view = value;
-    render();
+    if (view?.rating != null) rating.value = String(view.rating);
   };
 }

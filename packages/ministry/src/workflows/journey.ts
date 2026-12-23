@@ -19,6 +19,7 @@ import {
 } from "./journey-flow.js";
 import { journeyObserver } from "./journey-observer.js";
 import { createJourneyReview } from "./journey-review.js";
+import { recordWorkflowFailure } from "./work.js";
 
 export function createJourney(
   client: ReturnType<typeof createDeskClient>,
@@ -101,12 +102,5 @@ export async function recordJourneyFailure(
 ) {
   const owner = await ledger.application(signal.applicationId);
   if (owner.scenario !== "ministry-journey-v1") return;
-  return api.perform(
-    {
-      applicationId: signal.applicationId,
-      workflowVersion: "v2",
-      effectName: `journey-failed-${runId.toLowerCase()}`,
-    },
-    { kind: "fail", reason: "workflow_failed", triggerReceiptId: signal.receiptId },
-  );
+  return recordWorkflowFailure(api, signal, runId, "journey");
 }

@@ -111,7 +111,14 @@ export class MinistryCommands {
       const application = await this.requireApplication(tx, context.applicationId);
       if (application.workflowVersion !== context.workflowVersion)
         throw new CommandError("version_conflict");
-      const previous = await this.replay(tx, identity, digest, application);
+      // Older workflow failures were stored without a trigger. Accept only that exact
+      // receipt on replay. Never retry a write without the recovery guard.
+      const legacy =
+        action.kind === "fail" && action.triggerReceiptId && action.reason === "workflow_failed"
+          ? () =>
+              this.dependencies.digest({ context, action: { kind: "fail", reason: action.reason } })
+          : undefined;
+      const previous = await this.replay(tx, identity, digest, application, undefined, legacy);
       if (previous) return previous;
       const now = await tx.now();
       // Recovery takes the same application lock before recording its new trigger.
@@ -152,10 +159,12 @@ export class MinistryCommands {
     digest: string,
     locked?: Application,
     sessionId?: string,
+    legacyDigest?: () => string,
   ): Promise<CommandResult | undefined> {
     const stored = await tx.findReceipt(identity);
     if (!stored) return undefined;
-    if (stored.digest !== digest) throw new CommandError("command_conflict");
+    if (stored.digest !== digest && stored.digest !== legacyDigest?.())
+      throw new CommandError("command_conflict");
     const application =
       locked?.id === stored.receipt.applicationId
         ? locked

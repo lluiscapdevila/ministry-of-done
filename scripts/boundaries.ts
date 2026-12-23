@@ -2,23 +2,9 @@ import { readdir, readFile } from "node:fs/promises";
 import { dirname, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parse } from "@babel/parser";
+import { type AstNode, visitAst } from "./ast.js";
 
 const sourceRoot = resolve("packages/ministry/src");
-type AstNode = Record<string, unknown>;
-
-function visitAst(value: unknown, inspect: (node: AstNode) => void): void {
-  if (!value || typeof value !== "object") return;
-  const node = value as AstNode;
-  inspect(node);
-  for (const child of Object.values(node)) {
-    if (Array.isArray(child))
-      child.forEach((item) => {
-        visitAst(item, inspect);
-      });
-    else if (child && typeof child === "object") visitAst(child, inspect);
-  }
-}
-
 function moduleReference(node: AstNode): { source: unknown; dynamic: boolean } | undefined {
   switch (node.type) {
     case "ImportDeclaration":
@@ -62,7 +48,7 @@ export function forbiddenImports(filename: string, contents: string): string[] {
   const file = parse(contents, { sourceType: "module", plugins: ["typescript"] });
   visitAst(file, (node) => {
     const reference = moduleReference(node);
-    if (!reference) return;
+    if (!reference) return undefined;
     const { source, dynamic } = reference;
     let specifier: string | undefined;
     if (
@@ -82,31 +68,22 @@ export function forbiddenImports(filename: string, contents: string): string[] {
       if (!target || !targetAreas.includes(target))
         errors.push(`${area} cannot import ${specifier}`);
     }
+    return undefined;
   });
   return errors;
 }
 
-async function walk(directory: string): Promise<string[]> {
-  const entries = await readdir(directory, { withFileTypes: true });
-  return (
-    await Promise.all(
-      entries.map((entry) =>
-        entry.isDirectory()
-          ? walk(resolve(directory, entry.name))
-          : Promise.resolve(entry.name.endsWith(".ts") ? [resolve(directory, entry.name)] : []),
-      ),
-    )
-  ).flat();
-}
-
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const errors: string[] = [];
-  for (const file of await walk(sourceRoot))
+  for (const name of await readdir(sourceRoot, { recursive: true })) {
+    if (!name.endsWith(".ts")) continue;
+    const file = resolve(sourceRoot, name);
     errors.push(
       ...forbiddenImports(file, await readFile(file, "utf8")).map(
         (error) => `${relative(sourceRoot, file)}: ${error}`,
       ),
     );
+  }
   if (errors.length) throw new Error(errors.join("\n"));
   console.log("PASS domain/application/UI import boundaries");
 }

@@ -12,6 +12,7 @@ import {
   applicationSigned,
   applicationWithdrawn,
 } from "./events.js";
+import { recordWorkflowFailure } from "./work.js";
 
 export const signalSchema = z.strictObject({
   applicationId: z.string().uuid(),
@@ -66,14 +67,7 @@ export function createApplicationFunctions(
         const parsed = signalSchema.safeParse(event.data.event.data);
         if (!parsed.success) return { ignored: "invalid-original-event" };
         return step.run("record-workflow-failure", () =>
-          api.perform(
-            {
-              applicationId: parsed.data.applicationId,
-              workflowVersion: "v1",
-              effectName: `workflow-failed-${event.data.run_id.toLowerCase()}`,
-            },
-            { kind: "fail", reason: "workflow_failed" },
-          ),
+          recordWorkflowFailure(api, parsed.data, event.data.run_id),
         );
       },
     },

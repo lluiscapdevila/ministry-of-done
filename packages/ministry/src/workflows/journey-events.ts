@@ -11,6 +11,9 @@ export const journeyInput = v2SignalSchema
   })
   .transform(({ _inngest, ...value }) => value);
 export type JourneyInput = z.infer<typeof journeyInput>;
+export function stampKey({ department, job }: JourneyInput) {
+  return `journey-${department}-${job}`;
+}
 export const journeyDepartment = eventType("ministry/journey.department", {
   schema: staticSchema<JourneyInput>(),
 });

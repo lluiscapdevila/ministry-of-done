@@ -58,15 +58,32 @@ export class Lifecycle {
       throw new Error("runtime_shutdown_failed");
   }
 }
+export async function drain(lifecycle: Lifecycle): Promise<boolean> {
+  try {
+    await bounded(lifecycle.stop(), 25000);
+    return true;
+  } catch {
+    console.error(JSON.stringify({ component: "runtime", status: "shutdown_incomplete" }));
+    return false;
+  }
+}
+
 export function onSignals(lifecycle: Lifecycle) {
-  let stopping = false;
   for (const signal of ["SIGINT", "SIGTERM"] as const)
-    process.on(signal, () => {
-      if (stopping) return;
-      stopping = true;
-      void bounded(lifecycle.stop(), 25000).catch(() => {
-        console.error(JSON.stringify({ component: "runtime", status: "shutdown_incomplete" }));
-        process.exit(1);
-      });
+    process.on(signal, async () => {
+      if (!lifecycle.draining && !(await drain(lifecycle))) process.exit(1);
     });
+}
+
+export async function watchWorker(
+  lifecycle: Lifecycle,
+  closed: Promise<void>,
+  exit: (code: number) => void = process.exit,
+) {
+  // A terminal closure is different from a transient SDK reconnect.
+  await closed.catch(() => undefined);
+  if (lifecycle.draining) return;
+  console.error(JSON.stringify({ component: "runtime", status: "worker_closed" }));
+  await drain(lifecycle);
+  exit(1);
 }

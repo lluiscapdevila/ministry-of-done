@@ -39,10 +39,7 @@ export function readDatabaseConfig(environment: NodeJS.ProcessEnv, migration = f
     throw new Error("database_url_requires_host_user_database_without_query_options");
   if (
     environment.NODE_TLS_REJECT_UNAUTHORIZED === "0" ||
-    environment.PGSSLMODE ||
-    environment.PGSSLROOTCERT ||
-    environment.PGSSLCERT ||
-    environment.PGSSLKEY
+    ["PGSSLMODE", "PGSSLROOTCERT", "PGSSLCERT", "PGSSLKEY"].some((key) => environment[key])
   )
     throw new Error("ambient_database_tls_override_forbidden");
   return {
@@ -88,12 +85,14 @@ export function readCloudConfig(environment: NodeJS.ProcessEnv) {
   )
     throw new Error("ambient_inngest_override_forbidden");
   if (
-    environment.MINISTRY_LOCAL_TRANSPORT ||
-    environment.MINISTRY_TEST_HOOK_DIR ||
-    environment.MINISTRY_TEST_DATABASE_URL ||
-    environment.MINISTRY_TEST_WORKERS ||
-    environment.MINISTRY_SCHEMA ||
-    environment.MINISTRY_WORKFLOW_VERSION
+    [
+      "MINISTRY_LOCAL_TRANSPORT",
+      "MINISTRY_TEST_HOOK_DIR",
+      "MINISTRY_TEST_DATABASE_URL",
+      "MINISTRY_TEST_WORKERS",
+      "MINISTRY_SCHEMA",
+      "MINISTRY_WORKFLOW_VERSION",
+    ].some((key) => environment[key])
   )
     throw new Error("local_override_forbidden");
   if (

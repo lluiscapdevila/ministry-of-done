@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { once } from "node:events";
 import { chmod } from "node:fs/promises";
 import { request as httpRequest } from "node:http";
 import { join } from "node:path";
-import { after, before, beforeEach, test } from "node:test";
+import { after, before, beforeEach, type TestContext, test } from "node:test";
 import { Pool } from "pg";
 import { createCommands } from "../packages/ministry/src/adapters/commands.js";
+import { inTransaction } from "../packages/ministry/src/adapters/postgres/connection.js";
 import { readDossier } from "../packages/ministry/src/adapters/postgres/dossier.js";
 import {
   deskMigrations,
@@ -13,7 +15,10 @@ import {
   verifyMigrations,
 } from "../packages/ministry/src/adapters/postgres/migrate.js";
 import { PostgresMinistryStore } from "../packages/ministry/src/adapters/postgres/store.js";
-import { CommandError } from "../packages/ministry/src/application/contracts.js";
+import {
+  CommandError,
+  type MinistryTransaction,
+} from "../packages/ministry/src/application/contracts.js";
 import { policyV1, requestApplication } from "../packages/ministry/src/domain/model.js";
 import { transition } from "../packages/ministry/src/domain/transitions.js";
 import { createHttpApp } from "../packages/ministry/src/runtime/http-app.js";
@@ -22,6 +27,8 @@ import { createServices } from "../packages/ministry/src/runtime/services.js";
 import { createDeskClient } from "../packages/ministry/src/workflows/desk-client.js";
 import { probeDeployment } from "../scripts/cloud-checks.js";
 import { command, LocalServices, root } from "../scripts/local-services.js";
+
+import { faultLink } from "./postgres-faults.js";
 
 const services = new LocalServices(),
   schema = services.deskSchema;
@@ -108,7 +115,7 @@ test("runtime migration verification detects missing/checksum drift without DDL 
     await pool.query(`DROP OWNED BY "${role}"; DROP ROLE "${role}"`);
   }
 });
-async function seedCompleted() {
+async function seedSigned() {
   const store = new PostgresMinistryStore(pool, schema),
     commands = createCommands(store, "v2"),
     owner = await commands.createSession();
@@ -128,14 +135,15 @@ async function seedCompleted() {
   app = transition(app, { kind: "finish_review" }, now - 9997).application;
   app = transition(app, { kind: "sign", sessionId: owner.sessionId }, now - 9996).application;
   await store.transaction((tx) => tx.insertApplication(app));
-  await commands.perform(
-    { applicationId: app.id, workflowVersion: "v2", effectName: "complete" },
-    { kind: "complete" },
-  );
-  return { app, owner };
+  return {
+    app,
+    owner,
+    effect: { applicationId: app.id, workflowVersion: "v2", effectName: "complete" },
+  };
 }
 test("real pg_dump/pg_restore preserves completion certificate, active commands and replay identity", async () => {
-  const { app, owner } = await seedCompleted();
+  const { app, owner, effect } = await seedSigned();
+  await api().perform(effect, { kind: "complete" });
   const request = { kind: "request", commandId: randomUUID(), scenario: "standard" };
   const pending = await api().execute(owner, request);
   const before = await readDossier(pool, schema, app.id, owner.sessionId);
@@ -179,6 +187,12 @@ test("real pg_dump/pg_restore preserves completion certificate, active commands 
     "completed",
   );
 });
+function captureEvents(t: TestContext) {
+  const events: unknown[] = [];
+  for (const level of ["error", "log"] as const)
+    t.mock.method(console, level, (line: string) => events.push(JSON.parse(line)));
+  return events;
+}
 function wire(url: string, headers: Record<string, string>, body?: string): Promise<Response> {
   return new Promise((resolve, reject) => {
     const request = httpRequest(
@@ -207,8 +221,12 @@ function wire(url: string, headers: Record<string, string>, body?: string): Prom
     request.end(body);
   });
 }
-test("public HTTP composition has no Serve route, enforces canonical Host/origin and exposes dependency/drain readiness", async () => {
-  const runtime = createServices(pool, {
+test("public HTTP composition has no Serve route, enforces canonical Host/origin and exposes dependency/drain readiness", {
+  timeout: 15000,
+}, async (t) => {
+  const events = captureEvents(t);
+  const link = await faultLink(t, services.databaseUrl);
+  const runtime = createServices(link.pool, {
     schema,
     client: createDeskClient({ isDev: true, baseUrl: "http://127.0.0.1:9" }),
   });
@@ -254,6 +272,23 @@ test("public HTTP composition has no Serve route, enforces canonical Host/origin
     const probe = () =>
       probeDeployment("https://ministry.example", "a".repeat(40), "open", request);
     await probe();
+    link.faults.offline = true;
+    const idleError = once(link.pool, "error");
+    link.disconnect();
+    await idleError;
+    for (let i = 0; i < 2; i++) {
+      const unavailable = await fetch(`${url}/readyz`);
+      assert.equal(unavailable.status, 503);
+      assert.deepEqual(await unavailable.json(), { error: "dependencies_unavailable" });
+      assert.equal((await fetch(`${url}/healthz`)).status, 200);
+    }
+    link.faults.offline = false;
+    await probe();
+    assert.deepEqual(events, [
+      { component: "database", status: "unavailable", phase: "idle" },
+      { component: "database", status: "unavailable", phase: "acquire" },
+      { component: "database", status: "recovered" },
+    ]);
     lifecycle.draining = true;
     await assert.rejects(probe());
     assert.equal((await fetch(`${url}/readyz`)).status, 503);
@@ -266,4 +301,127 @@ test("public HTTP composition has no Serve route, enforces canonical Host/origin
   } finally {
     await lifecycle.stop();
   }
+});
+
+test("leased client errors abort before commit, preserve the original failure and detach on release", {
+  timeout: 10000,
+}, async (t) => {
+  const events = captureEvents(t);
+  const single = new Pool({ connectionString: services.databaseUrl, max: 1 });
+  const loss = new Error("sensitive disconnect detail");
+  const original = new Error("work failed");
+  try {
+    for (const failure of [loss, original]) {
+      await assert.rejects(
+        inTransaction(single, schema, async (client) => {
+          client.emit("error", loss);
+          client.emit("error", loss);
+          if (failure === original) throw original;
+        }),
+        (error) => error === failure,
+      );
+      assert.equal(single.totalCount, 0);
+    }
+    const first = await inTransaction(single, schema, async (client) => client);
+    for (let i = 0; i < 12; i++) {
+      await inTransaction(single, schema, async (client) => {
+        assert.equal(client, first);
+        assert.equal(client.listenerCount("error"), 1);
+      });
+      assert.equal(first.listenerCount("error"), 1); // Only pg-pool's idle handler.
+    }
+    assert.deepEqual(events, [
+      { component: "database", status: "unavailable", phase: "work" },
+      { component: "database", status: "unavailable", phase: "work" },
+      { component: "database", status: "recovered" },
+    ]);
+  } finally {
+    await single.end();
+  }
+});
+
+test("TCP losses between statements, during queries and on rollback discard only the leased client", {
+  timeout: 15000,
+}, async (t) => {
+  const link = await faultLink(t, services.databaseUrl);
+  const events: unknown[] = [];
+  t.mock.method(console, "error", (line: string) => events.push(JSON.parse(line)));
+  const original = new Error("sensitive business failure");
+  for (const phase of ["gap", "query", "rollback"] as const) {
+    await assert.rejects(
+      inTransaction(link.pool, schema, async (client) => {
+        await client.query("INSERT INTO sessions(id) VALUES(gen_random_uuid())");
+        if (phase === "gap") {
+          const ended = new Promise<void>((resolve) => client.once("end", resolve));
+          link.disconnect();
+          await ended;
+          return;
+        }
+        link.faults.loseNextReply = true;
+        if (phase === "rollback") throw original;
+        await client.query("SELECT 1");
+      }),
+      phase === "rollback"
+        ? (error: unknown) => error === original
+        : /Connection terminated unexpectedly/,
+    );
+    assert.equal(link.pool.totalCount, 0);
+    assert.equal(link.pool.waitingCount, 0);
+    await inTransaction(link.pool, schema, async (client) => {
+      assert.equal((await client.query("SELECT * FROM sessions")).rowCount, 0);
+    });
+  }
+  assert.deepEqual(events, [
+    { component: "database", status: "unavailable", phase: "work" },
+    { component: "database", status: "unavailable", phase: "work" },
+    { component: "database", status: "unavailable", phase: "rollback" },
+    { component: "database", status: "rollback_failed" },
+  ]);
+});
+
+test("lost COMMIT acknowledgement leaves one durable completion and replays its original receipt", {
+  timeout: 10000,
+}, async (t) => {
+  const events = captureEvents(t);
+  const { app, owner, effect } = await seedSigned();
+  const link = await faultLink(t, services.databaseUrl);
+  let attempts = 0;
+  class LostReplyStore extends PostgresMinistryStore {
+    override transaction<T>(work: (tx: MinistryTransaction) => Promise<T>) {
+      return super.transaction(async (tx) => {
+        attempts++;
+        const result = await work(tx);
+        link.faults.loseNextReply = true; // PostgreSQL processes COMMIT before its reply is dropped.
+        return result;
+      });
+    }
+  }
+  const interrupted = createCommands(new LostReplyStore(link.pool, schema), "v2");
+  await assert.rejects(
+    interrupted.perform(effect, { kind: "complete" }),
+    /Connection terminated unexpectedly/,
+  );
+  assert.equal(attempts, 1);
+  assert.equal(link.pool.totalCount, 0);
+  const before = await readDossier(pool, schema, app.id, owner.sessionId);
+  assert.ok(before.certificate);
+  const replay = await createCommands(new PostgresMinistryStore(link.pool, schema), "v2").perform(
+    effect,
+    { kind: "complete" },
+  );
+  assert.deepEqual(events, [
+    { component: "database", status: "unavailable", phase: "commit" },
+    { component: "database", status: "recovered" },
+  ]);
+  const audit = await sql("SELECT receipt_id FROM @audit_entries WHERE kind='completed'");
+  assert.deepEqual(audit.rows, [{ receipt_id: replay.receipt.id }]);
+  assert.deepEqual(
+    (await sql("SELECT receipt_id FROM @outbox WHERE topic='ministry/v2.application.completed'"))
+      .rows,
+    audit.rows,
+  );
+  assert.deepEqual(
+    (await readDossier(pool, schema, app.id, owner.sessionId)).certificate,
+    before.certificate,
+  );
 });

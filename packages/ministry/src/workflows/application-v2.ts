@@ -15,6 +15,7 @@ import {
   signedV2,
   withdrawnV2,
 } from "./events.js";
+import { recordWorkflowFailure } from "./work.js";
 
 type Steps = GetStepTools<ReturnType<typeof createDeskClient>>;
 type Context = { applicationId: string; workflowVersion: "v2" };
@@ -174,14 +175,7 @@ export function createApplicationV2(
         return step.run("record-workflow-failure", async () => {
           const owner = await ledger.application(parsed.data.applicationId);
           if (owner.scenario === "ministry-journey-v1") return { ignored: "different-scenario" };
-          return api.perform(
-            {
-              applicationId: parsed.data.applicationId,
-              workflowVersion: "v2",
-              effectName: `workflow-failed-${event.data.run_id.toLowerCase()}`,
-            },
-            { kind: "fail", reason: "workflow_failed" },
-          );
+          return recordWorkflowFailure(api, parsed.data, event.data.run_id);
         });
       },
     },

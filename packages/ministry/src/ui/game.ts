@@ -1,7 +1,7 @@
 import type { DeskSnapshot } from "./contracts.js";
 import { element, list, node, text } from "./dom.js";
 import type { Dossier } from "./dossier-contracts.js";
-import { primitiveEvidence, workflowPanel } from "./evidence.js";
+import { renderEvidence, workflowPanel } from "./evidence.js";
 import {
   fileRoom,
   gameCounters,
@@ -206,6 +206,7 @@ export function officeGame() {
     selectedPrimitive: PrimitiveId | undefined,
     following = true;
   let current: DeskSnapshot | undefined, evidence: Dossier | undefined;
+  let receipts: ReturnType<typeof renderEvidence>;
   const departments = new Map<RoomId, HTMLElement>();
   const roomButtons = new Map<RoomId, HTMLButtonElement>();
   const primitiveButtons = new Map<PrimitiveId, HTMLButtonElement>();
@@ -213,12 +214,12 @@ export function officeGame() {
     selectedRoom = room;
     selectedPrimitive = primitive;
     following = false;
-    render();
+    renderSelection();
   }
   for (const [index, room] of rooms.entries()) {
     const button = document.createElement("button");
     button.type = "button";
-    button.className = `room room-${room.id}`;
+    button.className = "room";
     button.dataset.room = room.id;
     const department = node("div", "", "map-department");
     department.style.setProperty("--cheer", `${index * 100}ms`);
@@ -280,18 +281,18 @@ export function officeGame() {
   element("follow-file").addEventListener("click", () => {
     following = true;
     selectedPrimitive = undefined;
-    render();
+    renderSelection();
   });
   const renderProofs = workflowPanel(primitiveButtons);
   const renderStage = stageExplorer(primitiveButtons);
-  function renderSelection(activeRoom: RoomId) {
+  function renderSelection() {
+    if (following) selectedRoom = fileRoom(current, evidence?.journey?.scene);
+    renderStage(selectedPrimitive);
+    renderInspector();
     for (const [id, button] of roomButtons) {
       const selected = id === selectedRoom;
       button.setAttribute("aria-pressed", String(selected));
       button.tabIndex = selected ? 0 : -1;
-      const here = !!current && id === activeRoom;
-      button.classList.toggle("file-here", here);
-      departments.get(id)?.classList.toggle("file-here", here);
     }
     for (const primitive of primitiveCatalog) {
       const button = primitiveButtons.get(primitive.id);
@@ -317,7 +318,6 @@ export function officeGame() {
   function renderInspector() {
     placeInspector();
     const room = rooms.find((room) => room.id === selectedRoom) ?? rooms[0];
-    const receipts = evidence && primitiveEvidence(evidence);
     const catalog = receipts ?? primitiveCatalog;
     const primitive = catalog.find((item) => item.id === selectedPrimitive);
     text("room-title", primitive?.name ?? room.name);
@@ -367,13 +367,16 @@ export function officeGame() {
         ? `${current.status === "completed" ? "One checkbox ticked" : current.status.replaceAll("_", " ")} · ${current.reports.length} department reports · ${evidence?.facts.stamps ?? 0} stamps`
         : "One checkbox. An entire ministry.",
     );
+    receipts = renderEvidence(evidence);
     renderProofs(evidence);
-    renderStage(selectedPrimitive);
     text("workflow-ticks", current?.status === "completed" ? "1" : "0");
     const activeRoom = fileRoom(current, evidence?.journey?.scene);
-    if (following) selectedRoom = activeRoom;
-    renderSelection(activeRoom);
-    renderInspector();
+    for (const [id, button] of roomButtons) {
+      const here = !!current && id === activeRoom;
+      button.classList.toggle("file-here", here);
+      departments.get(id)?.classList.toggle("file-here", here);
+    }
+    renderSelection();
     const room = rooms.find((room) => room.id === activeRoom) ?? rooms[0];
     renderLocation(room);
     const counts = gameCounters(current, evidence);

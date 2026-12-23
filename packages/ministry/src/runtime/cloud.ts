@@ -1,17 +1,19 @@
 import { fileURLToPath } from "node:url";
 import { ConnectionState, connect } from "inngest/connect";
-import { Pool } from "pg";
+import { createDatabasePool } from "../adapters/postgres/connection.js";
 import { deskMigrations, verifyMigrations } from "../adapters/postgres/migrate.js";
 import { createDeskClient } from "../workflows/desk-client.js";
 import { createHttpApp } from "./http-app.js";
-import { bounded, Lifecycle, listen, onSignals } from "./lifecycle.js";
+import { bounded, drain, Lifecycle, listen, onSignals, watchWorker } from "./lifecycle.js";
 import type { readCloudConfig } from "./release-config.js";
 import { createServices } from "./services.js";
-export async function startCloud(config: ReturnType<typeof readCloudConfig>) {
-  const pool = new Pool(config.database);
-  pool.on("error", () =>
-    console.error(JSON.stringify({ component: "database", status: "unavailable" })),
-  );
+export type StartupPhase = "services" | "migrations" | "http" | "worker" | "jobs";
+export async function startCloud(
+  config: ReturnType<typeof readCloudConfig>,
+  mark: (phase: StartupPhase) => void,
+) {
+  mark("services");
+  const pool = createDatabasePool(config.database);
   const client = createDeskClient({
     isDev: false,
     eventKey: config.INNGEST_EVENT_KEY,
@@ -26,11 +28,13 @@ export async function startCloud(config: ReturnType<typeof readCloudConfig>) {
   const services = createServices(pool, { schema: config.schema, client, accepting });
   const lifecycle = new Lifecycle(pool, services.jobs);
   try {
+    mark("migrations");
     await verifyMigrations(
       pool,
       config.schema,
       await deskMigrations(fileURLToPath(new URL("../../migrations/", import.meta.url))),
     );
+    mark("http");
     const app = createHttpApp(services, {
       origin: config.MINISTRY_PUBLIC_ORIGIN,
       execution: "cloud",
@@ -41,6 +45,7 @@ export async function startCloud(config: ReturnType<typeof readCloudConfig>) {
     });
     lifecycle.server = await listen(app, config.MINISTRY_PORT, "0.0.0.0");
     onSignals(lifecycle);
+    mark("worker");
     const pending = connect({
       apps: [{ client, functions: services.functions }],
       instanceId: config.MINISTRY_INSTANCE_ID,
@@ -55,9 +60,11 @@ export async function startCloud(config: ReturnType<typeof readCloudConfig>) {
         }
         connection = worker;
         lifecycle.worker = worker;
+        void watchWorker(lifecycle, worker.closed);
       }),
       30000,
     );
+    mark("jobs");
     for (const job of services.jobs) job.start();
     console.log(
       JSON.stringify({
@@ -67,12 +74,9 @@ export async function startCloud(config: ReturnType<typeof readCloudConfig>) {
         mode: "fixture",
       }),
     );
-    void connection?.closed.then(() => {
-      if (!lifecycle.draining) void bounded(lifecycle.stop(), 25000).finally(() => process.exit(1));
-    });
     return lifecycle;
   } catch (error) {
-    await bounded(lifecycle.stop(), 25000);
+    await drain(lifecycle);
     throw error;
   }
 }

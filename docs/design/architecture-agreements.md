@@ -24,7 +24,7 @@ flowchart LR
   Worker --> Clerk[Clerk adapter]
 ```
 
-Proposed source layout, retaining pnpm workspaces and TypeScript project references:
+The pnpm workspace uses TypeScript project references and the following source layout.
 
 ```text
 packages/ministry/src/
@@ -33,6 +33,7 @@ packages/ministry/src/
   adapters/           http, postgres, clerk, outbox relay
   workflows/          client, events, function definitions, scoring
   ui/                 desk and presentation state
+  runtime/            dependency wiring, configuration and process lifecycle
   testing/            deterministic fixtures and scenario support
 migrations/
 scripts/              dev, send, check, scenario runner
@@ -88,11 +89,15 @@ Workflow effects use identities such as `(application_id, workflow_version, effe
 
 [AWS's idempotent API guidance](https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/) motivates explicit caller intent and atomic effect receipts. [Postgres locking semantics](https://www.postgresql.org/docs/current/explicit-locking.html) provide the local serialization mechanism. The claim is one committed local completion effect; remote execution and model billing may still repeat. Covers R5 and R6.
 
+After recovery, a failure callback must match the latest request or resume receipt under the application lock. A superseded callback records an invalid-state outcome. Existing failure receipts that predate this guard remain replayable only for the exact prior payload and effect identity. See the [recovery regressions](../../tests/departments-postgres.integration.ts).
+
 ## A4. Persist outbound intent before publishing
 
 HTTP commands that both commit business state and wake Inngest have a real dual-write failure window. Store an outbox message in the same transaction, then let a relay publish it using a stable message ID. The HTTP response means accepted durably, not executed successfully.
 
 The relay runs with the Node deployment, claims messages using a short database lease and publishes outside the claim transaction. An expired lease can be reclaimed after a restart. Mark sent only after acknowledgement. A crash after publication but before marking sent may produce a duplicate; receivers must tolerate it. Validate the lease/reclaim protocol with two relay instances even if the first deployment has one.
+
+A relay tick waits for all claimed publications and their acknowledgement or retry writes before reporting a storage failure. This lets shutdown drain the entire batch before closing the pool.
 
 Track attempt count, next attempt time and last error. After a bounded automatic retry budget, retain the message as visibly blocked and support redrive with its original ID. Readiness reports stalled delivery; records are never silently dropped. A periodic recovery pass rechecks pending application work. Out-of-order messages are hints to reread current state; handlers do not rely on global publication order.
 

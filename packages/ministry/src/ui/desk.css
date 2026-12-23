@@ -1121,24 +1121,8 @@ pre {
   color: var(--green);
 }
 @media (max-width: 640px) {
-  .app-header {
-    padding: 0 22px;
-  }
-
-  .document {
-    padding: 25px;
-  }
   .document h1 {
     font-size: 32px;
-  }
-  .document-header {
-    font-size: 10px;
-  }
-  .floor {
-    display: none;
-  }
-  .paper-footer {
-    font-size: 10px;
   }
   dialog {
     padding: 20px;

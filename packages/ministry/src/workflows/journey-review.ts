@@ -2,7 +2,7 @@ import { NonRetriableError, RetryAfterError } from "inngest";
 import type { CommandApi } from "../adapters/commands.js";
 import type { JourneyLog } from "../adapters/postgres/journey.js";
 import type { WorkflowLedger } from "../adapters/postgres/workflow-ledger.js";
-import { isTerminal } from "../domain/model.js";
+import { isTerminal, policyV1 } from "../domain/model.js";
 import { correlationV2, parseEvent } from "./contracts.js";
 import type { createDeskClient } from "./desk-client.js";
 import { withdrawnV2 } from "./events.js";
@@ -29,7 +29,7 @@ export function createJourneyReview(
       );
     },
   );
-  const departments = (["records", "compliance", "legal"] as const).map((department) =>
+  const departments = policyV1.requiredDepartments.map((department) =>
     client.createFunction(
       {
         id: `journey-${department}-v1`,

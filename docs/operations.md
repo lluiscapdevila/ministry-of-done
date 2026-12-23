@@ -12,7 +12,7 @@ pnpm exec playwright install chromium
 pnpm check
 ```
 
-The aggregate already builds the package. To rebuild it separately, run `pnpm release:pack`. It compiles the project and [installs the required Node dependencies offline from the frozen lockfile](decisions/0011-frozen-package.md) into ignored `.local/release-app`. It does not publish to a registry or hosting service. The package includes compiled browser modules, HTML/CSS, migrations 0001–0007, the lockfile, the [MIT license](../LICENSE) and [upstream notices](../THIRD_PARTY_NOTICES.md). The release manifest covers both notices. The package check compares their contents with the checkout and the image check verifies their hashes.
+The aggregate already builds the package. To rebuild it separately, run `pnpm release:pack`. It compiles the project and [installs the required Node dependencies offline from the frozen lockfile](decisions/0011-frozen-package.md) into ignored `.local/release-app`. It does not publish to a registry or hosting service. The package includes compiled browser modules, HTML/CSS, migrations 0001–0007, the lockfile, the [MIT license](../LICENSE) and [upstream notices](../THIRD_PARTY_NOTICES.md). The packer includes JavaScript and declarations only for current TypeScript modules, so deleted files left in an incremental build stay out. It writes the manifest in staging before replacing the previous package. The release manifest covers both notices. The package check compares their contents with the checkout and the image check verifies their hashes.
 
 `release-manifest.json` records the full source SHA, dirty status when Git is available, Node version, fixture mode and hashes of application/build inputs. `MINISTRY_BUILD_REVISION` supplies a SHA when building a clean archive/container without Git; it is an assertion by the build caller, not proof of source provenance. A release must have a clean source checkout and an independently recorded tested SHA. The manifest excludes dependency-file hashes: frozen lockfile integrity and the container image identity cover different parts of provenance.
 
@@ -104,6 +104,21 @@ New application insertion checks intake after receipt replay. A previously commi
 SIGTERM/SIGINT immediately mark the process draining, close HTTP, stop job scheduling and drain Connect. The DB pool closes after those consumers settle. Shutdown has a 25-second budget; configure at least 30 seconds termination grace and observe actual host behavior. On budget failure the process exits nonzero and leaves recovery to durable records/leases. Local tests observe exit code 0 without SIGKILL and resume a waiting signature after restart; this is not evidence of Cloud or orchestrator drain behavior.
 
 Use readiness for ingress routing, not repeated liveness restarts during a database outage. Infrastructure alerts should cover readiness failures, generic `unavailable`/`shutdown_incomplete` logs, active applications beyond their lifetime and blocked outbox/recovery counts. Avoid logging environment values, cookies, full events or personal inputs.
+
+### Investigate a disconnect
+
+Correlate the instance, revision and UTC time in host logs with database events, worker state and a readiness sample. Keep the incident record free of raw connection strings, SQL, tokens, cookies and payloads.
+
+| Signal | Interpretation and next action |
+| --- | --- |
+| `database / unavailable` | `idle` means the pool lost an unused client. `acquire` means checkout failed, which may include capacity pressure. Repeated checkout failures are coalesced. Check connection counts, service events and reachability. |
+| `database / unavailable` during `begin`, `work` or `rollback` | The transaction lost a leased connection. Check the original operation and durable state. `rollback_failed` means cleanup also failed and the adapter discarded the client. |
+| `database / unavailable` during `commit` | Treat the outcome as unknown. Look up the original receipt and outbox state. Replay only through the supported command or effect path with the same identity. Never manually mint another completion. |
+| `database / recovered` | One transaction on this pool committed after a failure. Confirm readiness, the expected revision, worker connection and backlog separately. |
+| `runtime / startup_failed` | Check the reported phase, one of `configuration`, `dependencies`, `services`, `migrations`, `http`, `worker` or `jobs`. Correct the failed prerequisite before restarting. |
+| `runtime / worker_closed` or `shutdown_incomplete` | Check termination events and the supervisor restart. Confirm the new worker is active and old leases settle. A deliberate SIGTERM should never produce a worker-loss alert. |
+
+If readiness stays down, pause new intake using the procedure above and preserve the original database. Check for blocked work before redrive. A healthy process can still have an unavailable dependency. See [ADR 0020](decisions/0020-database-disconnects.md) and [the verification and rollback plan](p30-evidence.md).
 
 ## Recovery and original-message redrive
 

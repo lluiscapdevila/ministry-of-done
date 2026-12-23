@@ -8,7 +8,7 @@ export class OutboxRelay {
   ) {}
   async tick(): Promise<void> {
     const messages = await this.outbox.claim();
-    await Promise.all(
+    const outcomes = await Promise.allSettled(
       messages.map(async (message) => {
         try {
           await this.publish(message);
@@ -18,5 +18,8 @@ export class OutboxRelay {
         }
       }),
     );
+    // Shutdown waits on this tick. A failed retry write must not orphan sibling sends.
+    const failure = outcomes.find((outcome) => outcome.status === "rejected");
+    if (failure) throw failure.reason;
   }
 }

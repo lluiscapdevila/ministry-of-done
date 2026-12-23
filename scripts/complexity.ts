@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { parse } from "@babel/parser";
+import { type AstNode, visitAst } from "./ast.js";
 
 // Comparison proxy, not cognitive complexity or an automated quality grade.
 const functionTypes = new Set([
@@ -21,23 +22,9 @@ const branchTypes = new Set([
   "ConditionalExpression",
   "CatchClause",
 ]);
-type Node = Record<string, unknown> & { type: string };
-function walk(value: unknown, inspect: (node: Node) => boolean | undefined): void {
-  if (!value || typeof value !== "object") return;
-  const node = value as Node;
-  if (inspect(node) === false) return;
-  for (const [key, child] of Object.entries(node)) {
-    if (["loc", "start", "end", "leadingComments", "trailingComments"].includes(key)) continue;
-    if (Array.isArray(child))
-      child.forEach((item) => {
-        walk(item, inspect);
-      });
-    else if (child && typeof child === "object") walk(child, inspect);
-  }
-}
-function complexity(fn: Node): number {
+function complexity(fn: AstNode): number {
   let score = 1;
-  walk(fn.body, (node) => {
+  visitAst(fn.body, (node) => {
     if (functionTypes.has(node.type)) return false;
     if (
       branchTypes.has(node.type) ||
@@ -70,7 +57,7 @@ for (const [label, paths] of [
       sourceType: "module",
       plugins: ["typescript"],
     });
-    walk(ast, (node) => {
+    visitAst(ast, (node) => {
       if (!functionTypes.has(node.type)) return undefined;
       const location = node.loc as { start: { line: number } };
       const identifier = (node.id ?? node.key) as { name?: string } | undefined;

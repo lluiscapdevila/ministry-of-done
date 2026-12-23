@@ -272,6 +272,30 @@ export async function polling(browser: Browser, h: P4Harness) {
       { timeout: 12000 },
     );
     await slowRead; // Terminal polling slows down; it must not stop completely.
+    await page.route(`**/${id}/evidence`, (route) => route.fulfill({ status: 503, json: {} }), {
+      times: 1,
+    });
+    await visibility(page, false);
+    await page.waitForFunction(() =>
+      document.getElementById("notice")?.textContent?.includes("reconnect"),
+    );
+    await freshRead(page, id);
+    await page.waitForFunction(() => document.getElementById("notice")?.textContent === "");
+    // Simulate another tab saving a new retry while this feedback is still in flight.
+    const other = await page.evaluate(() =>
+      JSON.stringify({
+        path: "/api/applications",
+        body: { commandId: crypto.randomUUID(), scenario: "standard" },
+      }),
+    );
+    await page.route(
+      `**/${id}/feedback`,
+      async (route) => {
+        await page.evaluate((value) => localStorage.setItem("ministry.pending", value), other);
+        await route.continue();
+      },
+      { times: 1 },
+    );
     await openPanel(page, "case");
     await page.locator("#clarity").selectOption("5");
     const next = page.waitForResponse((response) => response.url().endsWith(`/${id}/evidence`), {
@@ -287,6 +311,7 @@ export async function polling(browser: Browser, h: P4Harness) {
       undefined,
       { timeout: 5000 },
     );
+    assert.equal(await page.evaluate(() => localStorage.getItem("ministry.pending")), other);
     assert.deepEqual(errors, []);
     return {
       settledReads,
