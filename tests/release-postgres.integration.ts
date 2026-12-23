@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { after, before, beforeEach, test } from "node:test";
 import { Pool } from "pg";
 import { createCommands } from "../packages/ministry/src/adapters/commands.js";
+import { inTransaction } from "../packages/ministry/src/adapters/postgres/connection.js";
 import { readDossier } from "../packages/ministry/src/adapters/postgres/dossier.js";
 import {
   deskMigrations,
@@ -265,5 +266,36 @@ test("public HTTP composition has no Serve route, enforces canonical Host/origin
     assert.equal((await fetch(`${url}/healthz`)).status, 200);
   } finally {
     await lifecycle.stop();
+  }
+});
+
+test("leased client errors abort before commit, preserve the original failure and detach on release", {
+  timeout: 10000,
+}, async () => {
+  const single = new Pool({ connectionString: services.databaseUrl, max: 1 });
+  const loss = new Error("sensitive disconnect detail");
+  const original = new Error("work failed");
+  try {
+    for (const failure of [loss, original]) {
+      await assert.rejects(
+        inTransaction(single, schema, async (client) => {
+          client.emit("error", loss);
+          client.emit("error", loss);
+          if (failure === original) throw original;
+        }),
+        (error) => error === failure,
+      );
+      assert.equal(single.totalCount, 0);
+    }
+    const first = await inTransaction(single, schema, async (client) => client);
+    for (let i = 0; i < 12; i++) {
+      await inTransaction(single, schema, async (client) => {
+        assert.equal(client, first);
+        assert.equal(client.listenerCount("error"), 1);
+      });
+      assert.equal(first.listenerCount("error"), 1); // Only pg-pool's idle handler.
+    }
+  } finally {
+    await single.end();
   }
 });

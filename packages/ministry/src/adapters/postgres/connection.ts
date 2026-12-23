@@ -12,7 +12,13 @@ export async function inTransaction<T>(
 ): Promise<T> {
   const identifier = schemaName(schema);
   const client = await pool.connect();
-  let broken = false;
+  // pg-pool removes its idle error listener while this client is checked out.
+  let disconnected: Error | undefined;
+  const onError = (error: Error) => {
+    disconnected ??= error;
+  };
+  client.on("error", onError);
+  let rollbackFailed = false;
   try {
     await client.query(
       mode === "snapshot" ? "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY" : "BEGIN",
@@ -23,17 +29,22 @@ export async function inTransaction<T>(
               set_config('statement_timeout','10s',true)`,
       [`${identifier}, pg_catalog, pg_temp`],
     );
+    if (disconnected) throw disconnected;
     const result = await work(client);
+    if (disconnected) throw disconnected;
     await client.query("COMMIT");
     return result;
   } catch (error) {
-    try {
-      await client.query("ROLLBACK");
-    } catch {
-      broken = true;
+    if (!disconnected) {
+      try {
+        await client.query("ROLLBACK");
+      } catch {
+        rollbackFailed = true;
+      }
     }
     throw error;
   } finally {
-    client.release(broken);
+    client.off("error", onError);
+    client.release(Boolean(disconnected) || rollbackFailed);
   }
 }
